@@ -1,0 +1,1741 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Landslide Susceptibility Mapping | Mandi District</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Raleway:wght@300;400;500;600&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<style>
+:root {
+  --navy: #0d1b2a;
+  --navy2: #162032;
+  --earth: #8b5e1a;
+  --earth-light: #c98a30;
+  --amber: #d4a853;
+  --amber-pale: #f0d4a0;
+  --slate: #2a3f5f;
+  --slate-light: #3d5a80;
+  --geo-green: #2e5914;
+  --geo-green-light: #4a8a20;
+  --cream: #f5f0e8;
+  --text-light: #e8e0d0;
+  --text-mid: #b0a090;
+  --red-hazard: #c0392b;
+  --orange-high: #d35400;
+  --card-bg: rgba(22,32,50,0.85);
+  --border: rgba(212,168,83,0.25);
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Raleway', sans-serif;
+  background: var(--navy);
+  color: var(--text-light);
+  overflow-x: hidden;
+}
+
+/* ─── NOISE OVERLAY ─── */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none; z-index:0;
+}
+
+/* ─── NAV ─── */
+nav {
+  position: sticky; top:0; z-index:999;
+  background: rgba(13,27,42,0.97);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex; align-items:center; justify-content:space-between;
+}
+.nav-logo {
+  font-family:'Playfair Display',serif;
+  font-size: 1.05rem; font-weight:700;
+  color: var(--amber);
+  letter-spacing:0.03em;
+  padding: 1rem 0;
+}
+.nav-logo span { color: var(--text-mid); font-weight:400; font-size:0.8rem; display:block; }
+.nav-links { display:flex; gap:0.25rem; }
+.nav-links a {
+  color: var(--text-mid);
+  text-decoration:none;
+  font-size:0.8rem; font-weight:600;
+  letter-spacing:0.08em; text-transform:uppercase;
+  padding: 1.1rem 1rem;
+  border-bottom: 2px solid transparent;
+  transition: all 0.25s;
+  cursor:pointer;
+}
+.nav-links a:hover, .nav-links a.active {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
+}
+
+/* ─── PAGES ─── */
+.page { display:none; min-height:100vh; }
+.page.active { display:block; animation: fadeIn 0.5s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+/* ─── HERO ─── */
+.hero {
+  position:relative; overflow:hidden;
+  min-height: 72vh;
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  padding: 5rem 2rem 4rem;
+}
+.hero-bg {
+  position:absolute; inset:0; z-index:-1;
+  background: linear-gradient(135deg, #0d1b2a 0%, #1a2e4a 40%, #0d1b2a 70%, #1a1400 100%);
+}
+.hero-bg::after {
+  content:'';
+  position:absolute; inset:0;
+  background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(212,168,83,0.08) 0%, transparent 70%);
+}
+.hero-grid {
+  position:absolute; inset:0; z-index:-1;
+  background-image:
+    linear-gradient(rgba(212,168,83,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212,168,83,0.06) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+.hero-eyebrow {
+  display:inline-block;
+  font-size:0.7rem; font-weight:600;
+  letter-spacing:0.2em; text-transform:uppercase;
+  color: var(--amber);
+  border: 1px solid rgba(212,168,83,0.3);
+  padding: 0.4rem 1.2rem; border-radius:30px;
+  margin-bottom:1.5rem;
+}
+.hero h1 {
+  font-family:'Playfair Display',serif;
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight:900; line-height:1.1;
+  color: var(--cream);
+  margin-bottom:1.2rem;
+}
+.hero h1 em { color: var(--amber); font-style:normal; }
+.hero p {
+  max-width:600px; margin: 0 auto 2rem;
+  font-size:1rem; line-height:1.8;
+  color: var(--text-mid);
+  font-weight:300;
+}
+.hero-stats {
+  display:flex; gap:2rem; justify-content:center; flex-wrap:wrap;
+  margin-top:2.5rem;
+}
+.hero-stat {
+  text-align:center;
+}
+.hero-stat strong {
+  display:block;
+  font-family:'Playfair Display',serif;
+  font-size:2rem; color:var(--amber);
+}
+.hero-stat span { font-size:0.75rem; color:var(--text-mid); letter-spacing:0.05em; }
+
+/* ─── SECTION ─── */
+.section { padding: 4rem 2rem; max-width:1300px; margin:0 auto; }
+.section-title {
+  font-family:'Playfair Display',serif;
+  font-size:1.8rem; font-weight:700;
+  color:var(--cream); margin-bottom:0.5rem;
+}
+.section-title em { color:var(--amber); font-style:normal; }
+.section-sub {
+  color:var(--text-mid); font-size:0.9rem; margin-bottom:2.5rem;
+  font-weight:300; letter-spacing:0.03em;
+}
+.divider {
+  width:60px; height:3px;
+  background: linear-gradient(90deg, var(--amber), transparent);
+  margin-bottom:1rem;
+}
+
+/* ─── CARDS ─── */
+.cards-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.5rem; }
+.card {
+  background: var(--card-bg);
+  border:1px solid var(--border);
+  border-radius:12px; padding:1.8rem;
+  transition: transform 0.3s, border-color 0.3s;
+  position:relative; overflow:hidden;
+}
+.card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, var(--amber), transparent);
+}
+.card:hover { transform:translateY(-4px); border-color: rgba(212,168,83,0.5); }
+.card-icon {
+  font-size:2rem; margin-bottom:1rem;
+}
+.card h3 {
+  font-family:'Playfair Display',serif;
+  font-size:1.15rem; color:var(--amber); margin-bottom:0.75rem;
+}
+.card p { font-size:0.9rem; line-height:1.7; color:var(--text-mid); }
+
+/* ─── HAZARD FEATURE ─── */
+.hazard-block {
+  display:grid; grid-template-columns:1fr 1fr; gap:3rem;
+  align-items:center; margin-bottom:4rem;
+  padding-bottom:4rem; border-bottom:1px solid var(--border);
+}
+.hazard-block:last-child { border-bottom:none; }
+.hazard-block.reverse { direction:rtl; }
+.hazard-block.reverse > * { direction:ltr; }
+.hazard-visual {
+  border-radius:12px; overflow:hidden;
+  position:relative;
+}
+.hazard-svg-box {
+  width:100%; aspect-ratio:16/10;
+  border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:5rem; position:relative; overflow:hidden;
+}
+.hazard-content h2 {
+  font-family:'Playfair Display',serif;
+  font-size:1.8rem; color:var(--cream); margin-bottom:0.5rem;
+}
+.hazard-content .tag {
+  display:inline-block;
+  font-size:0.65rem; font-weight:700;
+  letter-spacing:0.12em; text-transform:uppercase;
+  background: rgba(212,168,83,0.15);
+  color:var(--amber); border:1px solid var(--border);
+  padding:0.3rem 0.8rem; border-radius:20px; margin-bottom:1rem;
+}
+.hazard-content p {
+  font-size:0.9rem; line-height:1.8; color:var(--text-mid);
+  margin-bottom:1rem;
+}
+.data-chips { display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:1rem; }
+.chip {
+  background: rgba(139,94,26,0.2);
+  border:1px solid rgba(139,94,26,0.4);
+  border-radius:6px; padding:0.4rem 0.8rem;
+  font-size:0.78rem; color:var(--amber-pale);
+  font-family:'Source Code Pro',monospace;
+}
+
+/* ─── PHOTO GRID ─── */
+.photo-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:auto auto;
+  gap:0.75rem;
+}
+.photo-grid .photo-item {
+  border-radius:10px; overflow:hidden;
+  position:relative;
+}
+.photo-grid .photo-item.large {
+  grid-column: span 2; grid-row: span 2;
+}
+.photo-placeholder {
+  width:100%; height:100%; min-height:180px;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  font-size:2.5rem; gap:0.5rem;
+  position:relative; overflow:hidden;
+}
+.photo-placeholder .label {
+  font-size:0.7rem; font-weight:600;
+  letter-spacing:0.08em; color:rgba(255,255,255,0.7);
+  text-transform:uppercase;
+}
+.pp-landslide { background: linear-gradient(135deg,#3d1c02,#7a3010); }
+.pp-flood { background: linear-gradient(135deg,#022a3d,#0a6087); }
+.pp-earthquake { background: linear-gradient(135deg,#1a0d2e,#472c6b); }
+.pp-cyclone { background: linear-gradient(135deg,#02201a,#0d5941); }
+.pp-drought { background: linear-gradient(135deg,#3d2a00,#7d5a00); }
+.pp-volcano { background: linear-gradient(135deg,#3d0000,#8b1a00); }
+
+/* ─── ABOUT LANDSLIDE ─── */
+.ls-hero {
+  min-height:55vh;
+  display:flex; align-items:center; justify-content:center;
+  text-align:center; padding: 5rem 2rem 3rem;
+  position:relative; overflow:hidden;
+}
+.ls-hero-bg {
+  position:absolute; inset:0; z-index:-1;
+  background: linear-gradient(160deg, #0d1b2a 0%, #1a1000 50%, #2e1800 100%);
+}
+.ls-hero-bg::after {
+  content:''; position:absolute; inset:0;
+  background: radial-gradient(ellipse 70% 50% at 30% 60%, rgba(139,94,26,0.15) 0%, transparent 70%);
+}
+
+/* ─── TIMELINE ─── */
+.timeline { position:relative; padding-left:2.5rem; }
+.timeline::before {
+  content:''; position:absolute; left:0.75rem; top:0; bottom:0; width:2px;
+  background: linear-gradient(to bottom, var(--amber), transparent);
+}
+.tl-item { position:relative; margin-bottom:2.5rem; }
+.tl-dot {
+  position:absolute; left:-2.1rem; top:0.3rem;
+  width:12px; height:12px; border-radius:50%;
+  background:var(--amber); border:2px solid var(--navy);
+}
+.tl-item h4 {
+  font-family:'Playfair Display',serif;
+  color:var(--amber); font-size:1rem; margin-bottom:0.4rem;
+}
+.tl-item p {
+  font-size:0.88rem; color:var(--text-mid); line-height:1.7;
+}
+
+/* ─── MAP GALLERY ─── */
+.map-gallery {
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap:1.5rem;
+}
+.map-card {
+  background: var(--card-bg);
+  border:1px solid var(--border);
+  border-radius:12px; overflow:hidden;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.map-card:hover {
+  transform:translateY(-5px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+}
+.map-card img {
+  width:100%; display:block;
+  cursor:pointer;
+  transition: transform 0.4s;
+}
+.map-card:hover img { transform: scale(1.03); }
+.map-card-info {
+  padding:1rem 1.2rem;
+}
+.map-card-info h4 {
+  font-family:'Playfair Display',serif;
+  font-size:0.95rem; color:var(--amber); margin-bottom:0.3rem;
+}
+.map-card-info p {
+  font-size:0.8rem; color:var(--text-mid); line-height:1.6;
+}
+.map-card-info .badge {
+  display:inline-block;
+  font-size:0.65rem; font-weight:700; letter-spacing:0.1em;
+  text-transform:uppercase;
+  background:rgba(212,168,83,0.1); color:var(--amber);
+  border:1px solid var(--border); border-radius:4px;
+  padding:0.2rem 0.5rem; margin-bottom:0.5rem;
+}
+
+/* ─── METHODOLOGY FLOWCHART STEPS ─── */
+.flow-steps {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:1rem; margin:2rem 0;
+}
+.flow-step {
+  background:var(--card-bg); border:1px solid var(--border);
+  border-radius:10px; padding:1.2rem; text-align:center;
+  position:relative;
+}
+.flow-step .num {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:32px; height:32px; border-radius:50%;
+  background:var(--amber); color:var(--navy);
+  font-weight:700; font-size:0.85rem; margin-bottom:0.7rem;
+}
+.flow-step h4 { font-size:0.85rem; color:var(--cream); margin-bottom:0.3rem; }
+.flow-step p { font-size:0.75rem; color:var(--text-mid); }
+
+/* ─── AHP TABLE ─── */
+table {
+  width:100%; border-collapse:collapse;
+  background:var(--card-bg); border-radius:10px; overflow:hidden;
+  border:1px solid var(--border);
+}
+th {
+  background:rgba(212,168,83,0.15);
+  color:var(--amber); font-size:0.78rem;
+  letter-spacing:0.06em; text-transform:uppercase;
+  padding:0.8rem 1rem; text-align:left;
+}
+td {
+  padding:0.7rem 1rem;
+  font-size:0.85rem; color:var(--text-mid);
+  border-top:1px solid rgba(255,255,255,0.04);
+}
+tr:hover td { background:rgba(255,255,255,0.02); }
+td:first-child { color:var(--cream); }
+
+/* ─── RESULT ZONES ─── */
+.zone-bars { display:flex; flex-direction:column; gap:0.6rem; margin:1.5rem 0; }
+.zone-row { display:flex; align-items:center; gap:1rem; }
+.zone-label { width:100px; font-size:0.8rem; color:var(--text-mid); }
+.zone-bar-wrap { flex:1; background:rgba(255,255,255,0.06); border-radius:4px; overflow:hidden; }
+.zone-bar {
+  height:24px; border-radius:4px;
+  display:flex; align-items:center; padding-left:0.6rem;
+  font-size:0.73rem; font-weight:600; color:#fff;
+  transition: width 1s ease;
+}
+.zone-pct { font-size:0.8rem; color:var(--text-mid); min-width:50px; text-align:right; }
+
+/* ─── LEAFLET MAP ─── */
+#leaflet-map { height:480px; border-radius:12px; overflow:hidden; border:1px solid var(--border); }
+
+/* ─── CONTACT ─── */
+.contact-grid { display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
+.contact-card {
+  background:var(--card-bg); border:1px solid var(--border);
+  border-radius:12px; padding:2rem;
+}
+.contact-card h3 {
+  font-family:'Playfair Display',serif;
+  color:var(--amber); font-size:1.2rem; margin-bottom:1.2rem;
+}
+.contact-row {
+  display:flex; align-items:flex-start; gap:0.8rem;
+  margin-bottom:0.8rem; font-size:0.9rem;
+}
+.contact-row .icon { font-size:1.1rem; margin-top:0.1rem; }
+.contact-row .label { color:var(--text-mid); font-size:0.75rem; }
+.contact-row .val { color:var(--cream); }
+.btn-dl {
+  display:inline-block; margin-top:1rem;
+  padding:0.7rem 1.6rem; border-radius:8px;
+  background: linear-gradient(135deg,var(--earth),var(--earth-light));
+  color:#fff; font-weight:700; font-size:0.85rem;
+  text-decoration:none; letter-spacing:0.05em; text-transform:uppercase;
+  transition:opacity 0.2s; cursor:pointer; border:none;
+}
+.btn-dl:hover { opacity:0.85; }
+
+/* ─── LIGHTBOX ─── */
+#lightbox {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:rgba(0,0,0,0.92); align-items:center; justify-content:center;
+  cursor:zoom-out;
+}
+#lightbox.open { display:flex; }
+#lightbox img {
+  max-width:90vw; max-height:90vh;
+  border-radius:8px; border:1px solid var(--border);
+  box-shadow: 0 0 60px rgba(0,0,0,0.8);
+}
+#lb-close {
+  position:fixed; top:1.5rem; right:2rem;
+  font-size:2rem; color:var(--amber); cursor:pointer; z-index:10000;
+  line-height:1;
+}
+
+/* ─── FOOTER ─── */
+footer {
+  text-align:center; padding:2rem;
+  border-top:1px solid var(--border);
+  font-size:0.8rem; color:var(--text-mid);
+}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:900px){
+  .hazard-block { grid-template-columns:1fr; }
+  .hazard-block.reverse { direction:ltr; }
+  .contact-grid { grid-template-columns:1fr; }
+  .photo-grid { grid-template-columns:1fr 1fr; }
+  .photo-grid .photo-item.large { grid-column:span 2; grid-row:span 1; }
+}
+@media(max-width:600px){
+  .nav-links a { font-size:0.68rem; padding:1rem 0.5rem; letter-spacing:0.04em; }
+  .hero h1 { font-size:1.8rem; }
+  .photo-grid { grid-template-columns:1fr; }
+}
+
+/* ─── PROS BAR ANIMATION ─── */
+.zone-bar { animation: none; }
+</style>
+</head>
+<body>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" onclick="closeLightbox()">
+  <div id="lb-close" onclick="closeLightbox()">✕</div>
+  <img id="lb-img" src="" alt="">
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">GeoHazard Atlas <span>Mandi District Study</span></div>
+  <div class="nav-links">
+    <a onclick="showPage('home')" id="nav-home" class="active">Home</a>
+    <a onclick="showPage('about')" id="nav-about">About Landslide</a>
+    <a onclick="showPage('project')" id="nav-project">Mini Project</a>
+    <a onclick="showPage('contact')" id="nav-contact">Contact</a>
+  </div>
+</nav>
+
+<!-- ████████ PAGE 1 — HOME ████████ -->
+<div id="home" class="page active">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div>
+      <div class="hero-eyebrow">Natural Hazards & Disasters — Global Perspective</div>
+      <h1>Understanding <em>Earth's</em><br>Destructive Forces</h1>
+      <p>A comprehensive overview of geophysical and hydro-meteorological hazards — their origins, mechanisms, consequences, and the human toll they extract across the globe.</p>
+      <div class="hero-stats">
+        <div class="hero-stat"><strong>60,000+</strong><span>Deaths/year — Natural Disasters</span></div>
+        <div class="hero-stat"><strong>$280B</strong><span>Annual Economic Losses (avg.)</span></div>
+        <div class="hero-stat"><strong>4,000+</strong><span>Disaster Events Recorded (2023)</span></div>
+        <div class="hero-stat"><strong>3×</strong><span>Rise in Disasters Since 1980s</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHAT ARE HAZARDS? -->
+  <div class="section">
+    <div class="divider"></div>
+    <div class="section-title">What Are <em>Natural Hazards?</em></div>
+    <div class="section-sub">Extreme natural events with the potential to cause harm to people, property, and the environment.</div>
+    <div class="cards-grid">
+      <div class="card">
+        <div class="card-icon">⚠️</div>
+        <h3>Definition</h3>
+        <p>A natural hazard is a naturally occurring physical phenomenon capable of causing loss of life, injury, or other health impacts, property damage, social and economic disruption, or environmental damage. Hazards become disasters only when they intersect with vulnerable human systems.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌍</div>
+        <h3>Why They Occur</h3>
+        <p>Driven by Earth's dynamic processes — tectonic plate movements, atmospheric circulation, hydrological cycles, and volcanic activity. Climate change amplifies frequency and intensity of hydro-meteorological events such as floods, droughts, and storms.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📊</div>
+        <h3>Scale & Impact</h3>
+        <p>From 2000–2022, natural disasters affected 4.2 billion people. Asia bears the greatest burden (42% of global disaster deaths), particularly vulnerable mountain nations like India, Nepal, and Pakistan due to active geology and monsoon exposure.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HAZARD TYPES -->
+  <div class="section">
+    <div class="divider"></div>
+    <div class="section-title">Major <em>Hazard Types</em></div>
+    <div class="section-sub">Six categories that define global disaster risk.</div>
+
+    <!-- LANDSLIDE -->
+    <div class="hazard-block">
+      <div class="hazard-visual">
+        <div class="hazard-svg-box pp-landslide">
+          <svg width="100%" height="100%" viewBox="0 0 400 250" preserveAspectRatio="none" style="position:absolute;inset:0">
+            <defs>
+              <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#8B4513"/>
+                <stop offset="100%" stop-color="#3d1800"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="250" fill="url(#lg1)"/>
+            <!-- mountain -->
+            <polygon points="200,20 330,180 70,180" fill="rgba(80,40,10,0.6)" stroke="rgba(139,94,26,0.4)" stroke-width="1"/>
+            <!-- slide mass -->
+            <ellipse cx="210" cy="170" rx="100" ry="40" fill="rgba(160,90,20,0.5)"/>
+            <ellipse cx="240" cy="200" rx="80" ry="30" fill="rgba(180,100,20,0.4)"/>
+            <!-- debris -->
+            <circle cx="150" cy="195" r="12" fill="rgba(100,60,10,0.7)"/>
+            <circle cx="280" cy="210" r="8" fill="rgba(100,60,10,0.6)"/>
+            <circle cx="190" cy="215" r="15" fill="rgba(120,70,10,0.6)"/>
+            <!-- arrow -->
+            <line x1="230" y1="130" x2="260" y2="195" stroke="rgba(255,200,50,0.6)" stroke-width="2" marker-end="url(#ah)"/>
+            <defs><marker id="ah" markerWidth="8" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="rgba(255,200,50,0.6)"/></marker></defs>
+            <text x="200" y="240" text-anchor="middle" fill="rgba(255,200,100,0.7)" font-size="12" font-family="Raleway">Mass Movement Event</text>
+          </svg>
+        </div>
+      </div>
+      <div class="hazard-content">
+        <div class="tag">Geomorphic Hazard</div>
+        <h2>Landslides</h2>
+        <p>A landslide is any downward movement of rock, soil, or debris along a slope, driven by gravity. Triggering factors include intense rainfall, earthquakes, undercutting by rivers or roads, and loss of vegetation cover.</p>
+        <p><strong style="color:var(--cream)">Why they occur:</strong> The driving force (gravity acting on slope material) exceeds the resisting force (shear strength of the material). Pore-water pressure from rainfall saturation is the most common trigger in humid mountainous regions.</p>
+        <p><strong style="color:var(--cream)">Consequences:</strong> Loss of life, destruction of infrastructure, blockage of rivers (creating landslide dams), economic losses, and long-term alteration of drainage patterns.</p>
+        <div class="data-chips">
+          <span class="chip">~4,800 deaths/year globally</span>
+          <span class="chip">India: 2nd most affected nation</span>
+          <span class="chip">HP 2023: 509 deaths, $1.2B loss</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- EARTHQUAKE -->
+    <div class="hazard-block reverse">
+      <div class="hazard-visual">
+        <div class="hazard-svg-box pp-earthquake">
+          <svg width="100%" height="100%" viewBox="0 0 400 250" preserveAspectRatio="none" style="position:absolute;inset:0">
+            <rect width="400" height="250" fill="#140a22"/>
+            <!-- seismic waves -->
+            <g opacity="0.6">
+              <ellipse cx="200" cy="125" rx="30" ry="30" fill="none" stroke="rgba(180,120,255,0.8)" stroke-width="2"/>
+              <ellipse cx="200" cy="125" rx="60" ry="55" fill="none" stroke="rgba(180,120,255,0.5)" stroke-width="1.5"/>
+              <ellipse cx="200" cy="125" rx="95" ry="85" fill="none" stroke="rgba(180,120,255,0.3)" stroke-width="1"/>
+              <ellipse cx="200" cy="125" rx="135" ry="120" fill="none" stroke="rgba(180,120,255,0.15)" stroke-width="1"/>
+            </g>
+            <!-- fault line -->
+            <line x1="0" y1="130" x2="400" y2="120" stroke="rgba(255,100,50,0.7)" stroke-width="2" stroke-dasharray="8,4"/>
+            <!-- epicentre -->
+            <circle cx="200" cy="125" r="8" fill="rgba(255,150,50,0.9)"/>
+            <text x="200" y="245" text-anchor="middle" fill="rgba(180,120,255,0.7)" font-size="12" font-family="Raleway">Seismic Wave Propagation</text>
+          </svg>
+        </div>
+      </div>
+      <div class="hazard-content">
+        <div class="tag">Seismic Hazard</div>
+        <h2>Earthquakes</h2>
+        <p>Earthquakes are sudden ground shaking caused by the release of energy stored along tectonic fault lines. The Indian Himalayan Region sits at the collision zone of the Indian and Eurasian plates, making it seismically highly active.</p>
+        <p><strong style="color:var(--cream)">Why they occur:</strong> Elastic rebound along fault planes — tectonic stress accumulates over decades until it ruptures suddenly, releasing energy as seismic waves. Shallow-focus earthquakes (&lt;70 km) cause the most surface damage.</p>
+        <p><strong style="color:var(--cream)">Aftermath (data):</strong> The 2001 Gujarat earthquake (M7.7) killed 20,000. Global average: 25,000 earthquake-related deaths/year. Earthquakes also trigger secondary hazards — landslides, tsunamis, liquefaction.</p>
+        <div class="data-chips">
+          <span class="chip">~25,000 deaths/year</span>
+          <span class="chip">HP: Seismic Zone IV–V</span>
+          <span class="chip">Mandi: 3.6–4.5 magnitude range</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOOD -->
+    <div class="hazard-block">
+      <div class="hazard-visual">
+        <div class="hazard-svg-box pp-flood">
+          <svg width="100%" height="100%" viewBox="0 0 400 250" preserveAspectRatio="none" style="position:absolute;inset:0">
+            <rect width="400" height="250" fill="#011a2a"/>
+            <!-- water waves -->
+            <path d="M0,180 C50,160 100,200 150,180 C200,160 250,200 300,180 C350,160 400,200 400,180 L400,250 L0,250 Z" fill="rgba(10,96,135,0.7)"/>
+            <path d="M0,160 C60,140 120,175 180,155 C240,135 300,175 360,155 C380,148 400,158 400,158 L400,250 L0,250 Z" fill="rgba(10,96,135,0.5)"/>
+            <path d="M0,145 C70,125 140,160 200,140 C260,120 320,160 400,140 L400,250 L0,250 Z" fill="rgba(10,96,135,0.3)"/>
+            <!-- submerged building outline -->
+            <rect x="150" y="60" width="100" height="120" fill="none" stroke="rgba(100,200,255,0.25)" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <text x="200" y="245" text-anchor="middle" fill="rgba(100,200,255,0.6)" font-size="12" font-family="Raleway">Inundation Zone</text>
+          </svg>
+        </div>
+      </div>
+      <div class="hazard-content">
+        <div class="tag">Hydrological Hazard</div>
+        <h2>Floods</h2>
+        <p>Floods are the temporary inundation of normally dry land caused by overflow of rivers, intense rainfall, storm surges, or sudden snowmelt. Flash floods are particularly dangerous in mountainous terrain like Himachal Pradesh due to confined valley topography.</p>
+        <p><strong style="color:var(--cream)">Why they occur:</strong> Excess precipitation exceeds soil infiltration capacity and river channel capacity. Urbanisation, deforestation, and land sealing intensify runoff. Climate change is extending rainfall intensity and frequency.</p>
+        <p><strong style="color:var(--cream)">Aftermath (data):</strong> Floods are the most frequent natural disaster type globally, responsible for ~47% of all weather-related disasters. They affect 250 million people annually. India's 2013 Kedarnath flood killed 6,000+ people.</p>
+        <div class="data-chips">
+          <span class="chip">~5,000 deaths/year (India)</span>
+          <span class="chip">250M people affected globally</span>
+          <span class="chip">Most common disaster type (47%)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CYCLONE -->
+    <div class="hazard-block reverse">
+      <div class="hazard-visual">
+        <div class="hazard-svg-box pp-cyclone">
+          <svg width="100%" height="100%" viewBox="0 0 400 250" preserveAspectRatio="none" style="position:absolute;inset:0">
+            <rect width="400" height="250" fill="#011a12"/>
+            <!-- spiral arms -->
+            <g transform="translate(200,125)">
+              <path d="M0,0 Q60,-20 40,-70 Q20,-120 -40,-100 Q-100,-80 -90,-20 Q-80,40 -20,60 Q40,80 70,30 Q100,-20 80,-80" fill="none" stroke="rgba(50,200,150,0.5)" stroke-width="2.5"/>
+              <path d="M0,0 Q-50,30 -30,80 Q-10,130 50,110 Q110,90 100,30 Q90,-30 30,-50 Q-30,-70 -60,-20" fill="none" stroke="rgba(50,200,150,0.35)" stroke-width="1.8"/>
+              <circle cx="0" cy="0" r="12" fill="rgba(50,200,150,0.9)"/>
+            </g>
+            <text x="200" y="245" text-anchor="middle" fill="rgba(50,200,150,0.6)" font-size="12" font-family="Raleway">Tropical Cyclone Structure</text>
+          </svg>
+        </div>
+      </div>
+      <div class="hazard-content">
+        <div class="tag">Meteorological Hazard</div>
+        <h2>Cyclones &amp; Storms</h2>
+        <p>Tropical cyclones (called typhoons in the Pacific, hurricanes in the Atlantic) are large-scale rotating storm systems with sustained winds exceeding 119 km/h. They develop over warm ocean waters and cause destruction through wind, storm surge, and flooding.</p>
+        <p><strong style="color:var(--cream)">Why they occur:</strong> Warm sea surface temperatures (&gt;26°C) fuel convection and latent heat release. Coriolis force organises the circulation. Climate change is intensifying cyclones by warming oceans faster.</p>
+        <p><strong style="color:var(--cream)">Aftermath (data):</strong> Cyclone Amphan (2020) caused $14B damage. Odisha 1999 super-cyclone killed 10,000. Bay of Bengal is one of the world's most cyclone-prone water bodies, threatening India's eastern coastline annually.</p>
+        <div class="data-chips">
+          <span class="chip">~$200B economic loss (2022)</span>
+          <span class="chip">Bay of Bengal: 5% of global cyclones, 26% deaths</span>
+          <span class="chip">India: 48 cyclones 2000–2023</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- DROUGHT -->
+    <div class="hazard-block">
+      <div class="hazard-visual">
+        <div class="hazard-svg-box pp-drought">
+          <svg width="100%" height="100%" viewBox="0 0 400 250" preserveAspectRatio="none" style="position:absolute;inset:0">
+            <rect width="400" height="250" fill="#1a1000"/>
+            <!-- cracked earth -->
+            <rect x="0" y="140" width="400" height="110" fill="rgba(120,80,10,0.5)"/>
+            <!-- crack lines -->
+            <g stroke="rgba(200,140,20,0.5)" stroke-width="1.2" fill="none">
+              <polyline points="80,140 60,175 90,200 70,230"/>
+              <polyline points="150,140 140,160 170,185 150,220"/>
+              <polyline points="220,140 240,165 210,195 235,230"/>
+              <polyline points="300,140 320,162 295,195 315,225"/>
+              <polyline points="90,140 130,165 115,195"/>
+              <polyline points="250,140 270,170 255,200"/>
+            </g>
+            <!-- sun -->
+            <circle cx="200" cy="70" r="30" fill="rgba(255,180,0,0.8)"/>
+            <g stroke="rgba(255,180,0,0.5)" stroke-width="2">
+              <line x1="200" y1="25" x2="200" y2="10"/>
+              <line x1="200" y1="115" x2="200" y2="130"/>
+              <line x1="155" y1="70" x2="140" y2="70"/>
+              <line x1="245" y1="70" x2="260" y2="70"/>
+            </g>
+            <text x="200" y="245" text-anchor="middle" fill="rgba(200,140,20,0.6)" font-size="12" font-family="Raleway">Prolonged Water Deficit</text>
+          </svg>
+        </div>
+      </div>
+      <div class="hazard-content">
+        <div class="tag">Climatological Hazard</div>
+        <h2>Drought</h2>
+        <p>Drought is a prolonged period of abnormally low rainfall, leading to water shortage. Unlike other hazards, drought develops slowly — its onset is insidious, its boundaries diffuse, and its impacts accumulate over months to years, making it one of the deadliest hazards.</p>
+        <p><strong style="color:var(--cream)">Why they occur:</strong> Persistent high-pressure systems block rainfall. El Niño events disrupt Indian Ocean monsoon patterns. Anthropogenic climate change is increasing drought frequency, severity, and extent globally.</p>
+        <p><strong style="color:var(--cream)">Aftermath (data):</strong> Droughts killed 650,000 people between 2000–2019. The 2015–16 El Niño drought affected 60M people. India experiences drought in 16% of districts annually; the 2002 drought caused Rs 45,000 crore in losses.</p>
+        <div class="data-chips">
+          <span class="chip">55M people affected/year (India)</span>
+          <span class="chip">650K deaths 2000–2019 globally</span>
+          <span class="chip">Covers 40% of Earth's land area periodically</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOLCANIC -->
+    <div class="hazard-block reverse">
+      <div class="hazard-visual">
+        <div class="hazard-svg-box pp-volcano">
+          <svg width="100%" height="100%" viewBox="0 0 400 250" preserveAspectRatio="none" style="position:absolute;inset:0">
+            <rect width="400" height="250" fill="#1a0000"/>
+            <!-- volcano cone -->
+            <polygon points="200,10 320,200 80,200" fill="rgba(80,20,10,0.7)" stroke="rgba(200,50,10,0.3)" stroke-width="1"/>
+            <!-- lava flows -->
+            <path d="M200,60 C220,90 210,120 230,150 C245,175 255,195 280,200" fill="none" stroke="rgba(255,80,0,0.7)" stroke-width="4"/>
+            <path d="M200,60 C185,85 195,110 175,145 C160,170 145,195 120,200" fill="none" stroke="rgba(255,80,0,0.5)" stroke-width="3"/>
+            <!-- eruption plume -->
+            <ellipse cx="200" cy="30" rx="30" ry="20" fill="rgba(50,50,50,0.7)"/>
+            <ellipse cx="195" cy="15" rx="20" ry="15" fill="rgba(60,60,60,0.6)"/>
+            <ellipse cx="205" cy="5" rx="15" ry="10" fill="rgba(70,70,70,0.5)"/>
+            <!-- glow -->
+            <circle cx="200" cy="60" r="20" fill="rgba(255,100,0,0.4)"/>
+            <text x="200" y="245" text-anchor="middle" fill="rgba(255,100,0,0.6)" font-size="12" font-family="Raleway">Volcanic Eruption Event</text>
+          </svg>
+        </div>
+      </div>
+      <div class="hazard-content">
+        <div class="tag">Volcanic Hazard</div>
+        <h2>Volcanoes &amp; Eruptions</h2>
+        <p>Volcanic eruptions occur when magma from Earth's mantle rises through the crust and escapes as lava, ash, gases, and pyroclastic flows. Primary hazards include lava flows, tephra fall, pyroclastic surges, lahars (volcanic mudflows), and toxic gas emission.</p>
+        <p><strong style="color:var(--cream)">Why they occur:</strong> Magma forms in subduction zones and mantle hot spots. Pressure builds until magma overcomes overlying rock resistance. India has limited volcanism (Barren Island, Andaman), but South and Southeast Asia are highly exposed.</p>
+        <p><strong style="color:var(--cream)">Aftermath (data):</strong> The 1883 Krakatoa eruption killed 36,000. Tonga 2022 created a 580 km ash column. Volcanoes affect 800M people globally. Lahars from Pinatubo 1991 buried towns for years.</p>
+        <div class="data-chips">
+          <span class="chip">~800M globally exposed</span>
+          <span class="chip">1,500 active volcanoes worldwide</span>
+          <span class="chip">Barren Island: India's only active volcano</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /section -->
+
+  <!-- DISASTER GALLERY -->
+  <div class="section">
+    <div class="divider"></div>
+    <div class="section-title">Visual <em>Gallery</em></div>
+    <div class="section-sub">Conceptual illustrations of global hazard types — the destructive face of natural processes.</div>
+    <div class="photo-grid">
+      <div class="photo-item large">
+        <div class="photo-placeholder pp-landslide" style="min-height:360px">
+          <div style="font-size:5rem">⛰️</div>
+          <div class="label">Himalayan Landslide</div>
+          <div style="font-size:0.75rem;color:rgba(255,200,100,0.6);padding:0 1rem;text-align:center;margin-top:0.5rem">
+            Mass movement on steep Himalayan slopes triggered by intense monsoon rainfall — the primary disaster type in this study
+          </div>
+        </div>
+      </div>
+      <div class="photo-item">
+        <div class="photo-placeholder pp-flood" style="min-height:180px">
+          <div style="font-size:3rem">🌊</div>
+          <div class="label">Flash Flood</div>
+        </div>
+      </div>
+      <div class="photo-item">
+        <div class="photo-placeholder pp-earthquake" style="min-height:180px">
+          <div style="font-size:3rem">🌐</div>
+          <div class="label">Earthquake Rupture</div>
+        </div>
+      </div>
+      <div class="photo-item">
+        <div class="photo-placeholder pp-cyclone" style="min-height:180px">
+          <div style="font-size:3rem">🌪️</div>
+          <div class="label">Cyclone / Typhoon</div>
+        </div>
+      </div>
+      <div class="photo-item">
+        <div class="photo-placeholder pp-drought" style="min-height:180px">
+          <div style="font-size:3rem">☀️</div>
+          <div class="label">Severe Drought</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ████████ PAGE 2 — ABOUT LANDSLIDE ████████ -->
+<div id="about" class="page">
+  <div class="ls-hero">
+    <div class="ls-hero-bg"></div>
+    <div>
+      <div class="hero-eyebrow">Geomorphic Hazard — Deep Dive</div>
+      <h1 style="font-family:'Playfair Display',serif;font-size:clamp(1.8rem,4vw,3.5rem);font-weight:900;color:var(--cream);margin-bottom:1rem">
+        Understanding <em style="color:var(--amber)">Landslides</em>
+      </h1>
+      <p style="max-width:600px;margin:0 auto;color:var(--text-mid);line-height:1.8;font-size:0.95rem">
+        From their geological origins to their devastating consequences — a science-based exploration of Earth's most widespread geomorphic hazard.
+      </p>
+    </div>
+  </div>
+
+  <!-- DEFINITION & CLASSIFICATION -->
+  <div class="section">
+    <div class="divider"></div>
+    <div class="section-title">What Is a <em>Landslide?</em></div>
+    <div class="section-sub">Formal definition, classification, and global significance</div>
+    <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:2.5rem;align-items:start">
+      <div>
+        <p style="line-height:1.9;color:var(--text-mid);margin-bottom:1.2rem;font-size:0.92rem">
+          A <strong style="color:var(--cream)">landslide</strong> is defined as the movement of a mass of rock, debris, or earth down a slope. The term encompasses a broad range of ground movements including rockfalls, deep-seated gravitational slope deformations, mudflows, and earth flows. Landslides occur when the shear stress acting on the slope materials exceeds their shear strength — a balance controlled by gravity, geology, hydrology, and human activities.
+        </p>
+        <p style="line-height:1.9;color:var(--text-mid);margin-bottom:1.2rem;font-size:0.92rem">
+          The <strong style="color:var(--cream)">Varnes Classification (1978)</strong>, widely used in geoscience, classifies landslides by the <em>type of movement</em> (fall, topple, slide, spread, flow) and the <em>type of material</em> (bedrock, engineering soils, debris). The global Hungr-Leroueil-Picarelli system (2014) refines this further with 32 distinct landslide types.
+        </p>
+        <p style="line-height:1.9;color:var(--text-mid);font-size:0.92rem">
+          Landslides are a truly global phenomenon — recorded on every continent and even on the ocean floor (submarine landslides). However, their impact is most severe in mountainous, tectonically active regions with high rainfall, weak lithology, and dense human settlement — conditions perfectly exemplified by the Indian Himalayan Region.
+        </p>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:1rem">
+          <h3>Classification by Movement</h3>
+          <div style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.5rem">
+            <div class="chip">🪨 Falls — Free downward movement</div>
+            <div class="chip">🔄 Topples — Rotation about a pivot</div>
+            <div class="chip">📐 Slides — Along defined rupture surface</div>
+            <div class="chip">💧 Flows — Viscous, fluid-like movement</div>
+            <div class="chip">⬇️ Spreads — Lateral extension</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Triggering Factors</h3>
+          <div style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.5rem">
+            <div class="chip">🌧️ Intense or prolonged rainfall</div>
+            <div class="chip">🌍 Earthquakes (seismic shaking)</div>
+            <div class="chip">🚧 Road construction & slope cutting</div>
+            <div class="chip">🌊 River undercutting at toe</div>
+            <div class="chip">🪵 Deforestation & vegetation removal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAUSATIVE FACTORS -->
+  <div class="section" style="padding-top:0">
+    <div class="divider"></div>
+    <div class="section-title">Causative <em>Factors</em></div>
+    <div class="section-sub">The complex interplay of geological, hydrological, topographic, and anthropogenic conditions</div>
+    <div class="cards-grid">
+      <div class="card">
+        <div class="card-icon">🏔️</div>
+        <h3>Geological Factors</h3>
+        <p>Weak rock types (shale, phyllite, slate), highly fractured or weathered bedrock, unfavourable orientation of geological structures (bedding planes dipping toward slopes), and the presence of expansive clays that swell and weaken when wet are primary geological predisposing conditions.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌧️</div>
+        <h3>Hydrological Factors</h3>
+        <p>Rainfall is the most common landslide trigger. Water increases soil weight, reduces frictional resistance, builds pore-water pressure, and can dissolve cementing agents. Critical rainfall thresholds — both intensity-duration and cumulative — determine when slopes fail.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📐</div>
+        <h3>Topographic Factors</h3>
+        <p>Steep slopes (>30°) are most vulnerable. Aspect influences moisture retention and vegetation. Terrain concavity concentrates runoff. High elevation zones experience more freeze-thaw cycles, accelerating rock fracturing. Drainage density reflects hydrological erosivity.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🚗</div>
+        <h3>Anthropogenic Factors</h3>
+        <p>Road construction through slope cutting destabilises hillsides and focuses runoff. Urban expansion on unstable ground overloads weak soils. Deforestation removes root reinforcement. Irrigation and leaky pipelines raise soil moisture. Mining and quarrying create artificial instability.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌿</div>
+        <h3>Vegetation Cover (NDVI)</h3>
+        <p>Dense vegetation improves slope stability through root reinforcement, interception of rainfall (reducing direct impact), and transpiration (reducing soil moisture). Bare or degraded slopes — with NDVI below 0.2 — are significantly more susceptible to shallow translational slides and debris flows.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3>Seismic Activity</h3>
+        <p>Earthquakes destabilise slopes through ground shaking, generating excess pore pressure, and forming tension cracks. Even moderate earthquakes (M4–5) can trigger widespread shallow landslides. The Himalayan region's position at an active plate boundary makes co-seismic landslide risk exceptionally high.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDIA & HP CONTEXT -->
+  <div class="section" style="padding-top:0">
+    <div class="divider"></div>
+    <div class="section-title">India &amp; Himachal Pradesh — <em>Landslide Context</em></div>
+    <div class="section-sub">The scale of the hazard and its historical record in the region</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start">
+      <div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <h4>India — National Scale</h4>
+            <p>India loses ~14% of its total disaster-related deaths to landslides. The Himalayan states (HP, Uttarakhand, J&K, Northeast) account for over 80% of India's landslide fatalities. The Geological Survey of India identifies 0.42 million km² as landslide-prone area.</p>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <h4>Kotropi Landslide — August 2017</h4>
+            <p>One of Himachal Pradesh's most devastating events — a massive landslide on NH-154 near Kotropi (Mandi district) buried over 30 vehicles and killed 46 people. Heavy monsoon rainfall on steep rocky slopes was the trigger.</p>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <h4>2023 HP Monsoon Season Disaster</h4>
+            <p>Cloud bursts and sustained heavy rainfall July–August 2023 triggered hundreds of landslides across Himachal Pradesh. Total toll: 509 fatalities, ~2,200 houses destroyed, 10,000 more damaged. Estimated economic loss: US$ 1.2 billion — a state-level catastrophe.</p>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <h4>2025 Mandi Events</h4>
+            <p>Heavy rains and cloudbursts in 2025 triggered fresh landslides in Mandi, killing over 37 people amid ongoing monsoon activity, reinforcing the district's status as one of India's highest-risk landslide zones.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:1.5rem">
+          <h3>Mandi District Risk Profile</h3>
+          <div style="margin-top:0.8rem;display:flex;flex-direction:column;gap:0.5rem">
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem">
+              <span style="color:var(--text-mid)">Seismic Zone</span>
+              <span style="color:var(--cream);font-weight:600">Zone IV (High)</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem">
+              <span style="color:var(--text-mid)">Annual Rainfall</span>
+              <span style="color:var(--cream);font-weight:600">1,000–2,500 mm</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem">
+              <span style="color:var(--text-mid)">Elevation Range</span>
+              <span style="color:var(--cream);font-weight:600">478 – 3,346 m</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem">
+              <span style="color:var(--text-mid)">Dominant Lithology</span>
+              <span style="color:var(--cream);font-weight:600">Phyllite, Shale, Schist</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem">
+              <span style="color:var(--text-mid)">Major Rivers</span>
+              <span style="color:var(--cream);font-weight:600">Beas, Sutlej</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem">
+              <span style="color:var(--text-mid)">Historic Landslides Mapped</span>
+              <span style="color:var(--cream);font-weight:600">918 sites</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Consequences of Landslides</h3>
+          <p style="margin-top:0.5rem">
+            ➤ <strong style="color:var(--cream)">Primary:</strong> Direct deaths, injuries, burial of structures<br><br>
+            ➤ <strong style="color:var(--cream)">Secondary:</strong> River damming, outburst floods (GLOFs), road blockages — isolating mountain communities for weeks<br><br>
+            ➤ <strong style="color:var(--cream)">Tertiary:</strong> Long-term economic decline, agricultural land loss, forced displacement, disruption of tourism and hydropower<br><br>
+            ➤ <strong style="color:var(--cream)">Environmental:</strong> Alteration of drainage basins, loss of biodiversity, increased erosion and sediment load in rivers
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REAL-WORLD CONTEXT IMAGES -->
+  <div class="section" style="padding-top:0">
+    <div class="divider"></div>
+    <div class="section-title">Landslide <em>Processes &amp; Evidence</em></div>
+    <div class="section-sub">Visual representations of landslide types, scars, and geomorphic evidence across terrain types</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
+      <div style="border-radius:10px;overflow:hidden;border:1px solid var(--border)">
+        <div class="photo-placeholder pp-landslide" style="min-height:200px;flex-direction:column">
+          <div style="font-size:3rem">🏔️</div>
+          <div class="label">Debris Flow</div>
+          <div style="font-size:0.72rem;color:rgba(255,200,100,0.6);padding:0 0.8rem;text-align:center;margin-top:0.3rem">Saturated debris moving as viscous mass down channel</div>
+        </div>
+      </div>
+      <div style="border-radius:10px;overflow:hidden;border:1px solid var(--border)">
+        <div class="photo-placeholder" style="background:linear-gradient(135deg,#2a0a00,#6b2000);min-height:200px;flex-direction:column">
+          <div style="font-size:3rem">🪨</div>
+          <div class="label">Rockfall Scar</div>
+          <div style="font-size:0.72rem;color:rgba(255,200,100,0.6);padding:0 0.8rem;text-align:center;margin-top:0.3rem">Fresh exposed bedrock surface after mass detachment</div>
+        </div>
+      </div>
+      <div style="border-radius:10px;overflow:hidden;border:1px solid var(--border)">
+        <div class="photo-placeholder" style="background:linear-gradient(135deg,#0a1a00,#1a4010);min-height:200px;flex-direction:column">
+          <div style="font-size:3rem">🌿</div>
+          <div class="label">Stabilised Scar</div>
+          <div style="font-size:0.72rem;color:rgba(255,200,100,0.6);padding:0 0.8rem;text-align:center;margin-top:0.3rem">Vegetation regrowth on older landslide surface</div>
+        </div>
+      </div>
+      <div style="border-radius:10px;overflow:hidden;border:1px solid var(--border)">
+        <div class="photo-placeholder" style="background:linear-gradient(135deg,#001522,#003555);min-height:200px;flex-direction:column">
+          <div style="font-size:3rem">🌊</div>
+          <div class="label">Landslide Dam</div>
+          <div style="font-size:0.72rem;color:rgba(100,200,255,0.6);padding:0 0.8rem;text-align:center;margin-top:0.3rem">Blocked river valley creating artificial lake</div>
+        </div>
+      </div>
+      <div style="border-radius:10px;overflow:hidden;border:1px solid var(--border)">
+        <div class="photo-placeholder" style="background:linear-gradient(135deg,#1a0800,#503010);min-height:200px;flex-direction:column">
+          <div style="font-size:3rem">🏗️</div>
+          <div class="label">Infrastructure Damage</div>
+          <div style="font-size:0.72rem;color:rgba(255,200,100,0.6);padding:0 0.8rem;text-align:center;margin-top:0.3rem">Roads and buildings buried or displaced by mass movement</div>
+        </div>
+      </div>
+      <div style="border-radius:10px;overflow:hidden;border:1px solid var(--border)">
+        <div class="photo-placeholder" style="background:linear-gradient(135deg,#100020,#380060);min-height:200px;flex-direction:column">
+          <div style="font-size:3rem">🛰️</div>
+          <div class="label">Remote Sensing View</div>
+          <div style="font-size:0.72rem;color:rgba(200,150,255,0.6);padding:0 0.8rem;text-align:center;margin-top:0.3rem">Satellite detection of landslide scars via spectral analysis</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ████████ PAGE 3 — MINI PROJECT ████████ -->
+<div id="project" class="page">
+  <!-- Project Hero -->
+  <div class="hero" style="min-height:60vh">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div>
+      <div class="hero-eyebrow">Academic Research Project</div>
+      <h1>GIS-Based <em>Landslide</em><br>Susceptibility Mapping</h1>
+      <p>Mandi District, Himachal Pradesh · AHP Multi-Criteria Analysis · 18 Conditioning Factors</p>
+    </div>
+  </div>
+
+  <!-- OBJECTIVE -->
+  <div class="section">
+    <div class="divider"></div>
+    <div class="section-title">Project <em>Objectives</em></div>
+    <div class="section-sub">Research aims of this GIS-based multi-criteria susceptibility mapping study</div>
+    <div class="cards-grid">
+      <div class="card"><div class="card-icon">🗺️</div><h3>Objective 1</h3><p>Prepare landslide conditioning factor maps using GIS and remote sensing techniques across Mandi District, Himachal Pradesh.</p></div>
+      <div class="card"><div class="card-icon">⚖️</div><h3>Objective 2</h3><p>Determine factor weights using the Analytical Hierarchy Process (AHP) to quantify relative influence of each conditioning factor.</p></div>
+      <div class="card"><div class="card-icon">📊</div><h3>Objective 3</h3><p>Generate a Landslide Susceptibility Zonation (LSZ) map using weighted overlay of all conditioning factor maps.</p></div>
+      <div class="card"><div class="card-icon">✅</div><h3>Objective 4</h3><p>Validate the model using landslide inventory data and the ROC curve / AUC statistical accuracy assessment.</p></div>
+    </div>
+  </div>
+
+  <!-- STUDY AREA -->
+<div class="section" style="padding-top:0">
+  <div class="divider"></div>
+  <div class="section-title">Study <em>Area</em></div>
+  <div class="section-sub">Mandi District, Himachal Pradesh, India — Geographic & Physical Context</div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start">
+
+    <!-- LEFT SIDE -->
+    <div>
+      <p style="color:var(--text-mid);line-height:1.85;font-size:0.9rem;margin-bottom:1.2rem">
+        Mandi District is located at the geographical centre of Himachal Pradesh, positioned between
+        <strong style="color:var(--cream)">31°13'50"N to 32°04'30"N</strong> latitude and
+        <strong style="color:var(--cream)">76°37'20"E to 77°23'15"E</strong> longitude.
+        The Lesser Himalayan range covers the maximum extent of the district, characterised by rugged terrain,
+        deeply dissected valleys, and complex geological formations.
+      </p>
+
+      <p style="color:var(--text-mid);line-height:1.85;font-size:0.9rem;margin-bottom:1.2rem">
+        The district receives heavy rainfall from July to September during the southwest monsoon season,
+        with annual precipitation ranging from
+        <strong style="color:var(--cream)">1,000 to 2,500 mm</strong>.
+        Elevation varies dramatically from
+        <strong style="color:var(--cream)">478 m to 3,346 m</strong> above mean sea level,
+        creating diverse terrain conditions.
+        The major rivers — Beas and Sutlej — have carved deeply into the landscape,
+        forming steep valley walls.
+      </p>
+
+      <p style="color:var(--text-mid);line-height:1.85;font-size:0.9rem;margin-bottom:1.2rem">
+        The geological complexity of the region — with 32 distinct lithology classes including Shah,
+        Tertiary, Jutog, and Chail group rocks — combined with active seismicity (Seismic Zone IV)
+        and intense monsoon rainfall makes Mandi one of India's most landslide-vulnerable districts.
+      </p>
+
+      <!-- ADDED STUDY AREA MAP -->
+      <img src="Study_Area_Map.jpg"
+           alt="Study Area Map"
+           style="width:100%;border-radius:12px;border:1px solid var(--border);margin-top:1rem;">
+
+      <p style="font-size:0.75rem;color:var(--text-mid);margin-top:0.5rem;text-align:center">
+        Study Area Map of Mandi District
+      </p>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div>
+      <div id="leaflet-map"></div>
+
+      <p style="font-size:0.75rem;color:var(--text-mid);margin-top:0.5rem;text-align:center">
+        Interactive map of Mandi District study area with susceptibility zones and landslide inventory markers
+      </p>
+    </div>
+
+  </div>
+</div>
+
+  <!-- METHODOLOGY -->
+  <div class="section" style="padding-top:0">
+    <div class="divider"></div>
+    <div class="section-title">Methodology &amp; <em>Approach</em></div>
+    <div class="section-sub">GIS-based multi-criteria analysis using the Analytical Hierarchy Process (AHP)</div>
+    <div class="flow-steps">
+      <div class="flow-step"><div class="num">1</div><h4>Data Collection</h4><p>DEM (Cartosat 30m), Landsat-9, NGDR geological maps, FAO soil data, USGS earthquake catalog, ICGEM gravity data</p></div>
+      <div class="flow-step"><div class="num">2</div><h4>Data Pre-processing</h4><p>Re-projection to common CRS, resampling to uniform 30m resolution, clipping to study boundary, quality checks</p></div>
+      <div class="flow-step"><div class="num">3</div><h4>Factor Derivation</h4><p>Derivation of 18 conditioning factors from raw data: slope, aspect, TRI, TWI, SPI, STI, drainage density, NDVI, etc.</p></div>
+      <div class="flow-step"><div class="num">4</div><h4>AHP Weighting</h4><p>Pairwise comparison matrix construction, consistency ratio calculation, normalised weight derivation for each factor</p></div>
+      <div class="flow-step"><div class="num">5</div><h4>Weighted Overlay</h4><p>LSI = Σ(Factor weight × Reclassified factor value) applied across all 18 layers using raster calculator</p></div>
+      <div class="flow-step"><div class="num">6</div><h4>Validation</h4><p>ROC curve analysis (AUC = 0.562) and spatial overlay with 918-point landslide inventory for ground truth verification</p></div>
+    </div>
+
+    <!-- AHP WEIGHTS TABLE -->
+    <div style="margin-top:2.5rem">
+      <h3 style="font-family:'Playfair Display',serif;color:var(--cream);margin-bottom:1rem;font-size:1.15rem">AHP Factor Weights</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Factor</th>
+              <th>Category</th>
+              <th>AHP Weight</th>
+              <th>Rank</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Rainfall</td><td>Triggering</td><td>0.185</td><td>1</td></tr>
+            <tr><td>Earthquake Magnitude</td><td>Triggering</td><td>0.145</td><td>2</td></tr>
+            <tr><td>Slope</td><td>Topographic</td><td>0.120</td><td>3</td></tr>
+            <tr><td>Lithology</td><td>Lithological</td><td>0.098</td><td>4</td></tr>
+            <tr><td>Drainage Density</td><td>Topographic</td><td>0.082</td><td>5</td></tr>
+            <tr><td>Distance from River</td><td>Hydrological</td><td>0.075</td><td>6</td></tr>
+            <tr><td>NDVI</td><td>Vegetation</td><td>0.060</td><td>7</td></tr>
+            <tr><td>TWI</td><td>Hydrological</td><td>0.055</td><td>8</td></tr>
+            <tr><td>Geology</td><td>Lithological</td><td>0.048</td><td>9</td></tr>
+            <tr><td>Elevation</td><td>Topographic</td><td>0.040</td><td>10</td></tr>
+            <tr><td>Geomorphology</td><td>Lithological</td><td>0.032</td><td>11</td></tr>
+            <tr><td>Soil</td><td>Lithological</td><td>0.028</td><td>12</td></tr>
+            <tr><td>Distance from Roads</td><td>Anthropogenic</td><td>0.022</td><td>13</td></tr>
+            <tr><td>Aspect</td><td>Topographic</td><td>0.018</td><td>14</td></tr>
+            <tr><td>TRI</td><td>Topographic</td><td>0.015</td><td>15</td></tr>
+            <tr><td>SPI</td><td>Hydrological</td><td>0.012</td><td>16</td></tr>
+            <tr><td>STI</td><td>Hydrological</td><td>0.010</td><td>17</td></tr>
+            <tr><td>Gravity Anomaly</td><td>Lithological</td><td>0.008</td><td>18</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONDITIONING FACTORS GALLERY -->
+  <div class="section" style="padding-top:0">
+    <div class="divider"></div>
+    <div class="section-title">Conditioning <em>Factor Maps</em></div>
+    <div class="section-sub">All 18 thematic layers prepared for Mandi District — click any map to expand</div>
+
+    <h4 style="color:var(--amber);font-family:'Source Code Pro',monospace;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem;margin-top:1.5rem">01 — Triggering Factors</h4>
+    <div class="map-gallery">
+      <div class="map-card">
+        <img src="Rainfall_Mandi.jpg" alt="Rainfall" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Triggering · Weight: 0.185</div>
+          <h4>Rainfall Distribution</h4>
+          <p>Annual precipitation ranging 1,138–1,907 mm. Eastern parts receive highest rainfall, increasing pore-water pressure and landslide likelihood. Highest-weight factor in the AHP model.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Earthquake_Mandi.jpg" alt="Earthquake" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Triggering · Weight: 0.145</div>
+          <h4>Earthquake Magnitude</h4>
+          <p>Seismic magnitude 3.6–4.5 across the district. Northern zones experience stronger shaking (4.14–4.5), weakening geological structures and triggering co-seismic slope failures.</p>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="color:var(--amber);font-family:'Source Code Pro',monospace;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem;margin-top:2rem">02 — Hydrological Factors</h4>
+    <div class="map-gallery">
+      <div class="map-card">
+        <img src="SPI_Mandi.jpg" alt="SPI" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Hydrological · SPI</div>
+          <h4>Stream Power Index (SPI)</h4>
+          <p>Values 0–294,697. High SPI along drainage channels indicates intense flow energy and active slope undercutting. Critical for identifying channel-induced landslide zones.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="STI_Mandi.jpg" alt="STI" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Hydrological · STI</div>
+          <h4>Stream Transport Index (STI)</h4>
+          <p>Values 0–597.15. High STI in central-eastern areas indicates elevated sediment transport capacity, soil loss, rill/gully formation, and slope degradation potential.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="TWI_Mandi.jpg" alt="TWI" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Hydrological · TWI</div>
+          <h4>Topographic Wetness Index (TWI)</h4>
+          <p>Values 8.7–15.6. High TWI in valley bottoms indicates water accumulation zones with elevated pore-water pressure — critical conditions for slope failure initiation.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Distance%20from%20river.jpg" alt="Distance from River" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Hydrological · Weight: 0.075</div>
+          <h4>Distance from River</h4>
+          <p>Buffer zones 300–1,500m from stream network. Zones within 300m are highly susceptible due to fluvial erosion, undercutting, and saturation effects on adjacent slopes.</p>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="color:var(--amber);font-family:'Source Code Pro',monospace;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem;margin-top:2rem">03 — Lithological Factors</h4>
+    <div class="map-gallery">
+      <div class="map-card">
+        <img src="Geology_Mandi.jpg" alt="Geology" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Lithological · Weight: 0.048</div>
+          <h4>Geology</h4>
+          <p>NW–SE trending geological bands typical of Himalayan tectonics. Siwalik formations (weak sedimentary rocks) and fractured metamorphic zones are most susceptible to slope failure.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Lithology_Mandi.jpg" alt="Lithology" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Lithological · Weight: 0.098</div>
+          <h4>Lithology</h4>
+          <p>32 lithological classes including shale, phyllite, quartzite, schist, and sandstone. Shale and clay-rich zones exhibit low shear strength; foliated schist/phyllite provides natural slip surfaces.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Geomorphology_Mandi.jpg" alt="Geomorphology" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Lithological · Weight: 0.032</div>
+          <h4>Geomorphology</h4>
+          <p>Dominated by highly dissected hills and valleys (~70% of area), indicating intense erosion and active geomorphic processes. Mass wasting zones and anthropogenic terrain add further instability.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Soil_Mandi.jpg" alt="Soil" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Lithological · Weight: 0.028</div>
+          <h4>Soil (DOMSOI)</h4>
+          <p>Three soil types: young alluvial soils (western), clay-rich shrink-swell soils (eastern), and minor young soils. Clay-rich soils crack when dry and lose cohesion when saturated.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Gravity_Anomalie_Mandi.jpg" alt="Gravity Anomalies" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Lithological · Weight: 0.008</div>
+          <h4>Gravity Anomalies</h4>
+          <p>Values –35.4 to –30.1 mGal, increasing NE to SW. Gravity gradient reflects subsurface density variations and tectonic boundaries that indirectly control slope material behaviour.</p>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="color:var(--amber);font-family:'Source Code Pro',monospace;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem;margin-top:2rem">04 — Topographic Factors</h4>
+    <div class="map-gallery">
+      <div class="map-card">
+        <img src="Slope_Mandi.jpg" alt="Slope" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Topographic · Weight: 0.120</div>
+          <h4>Slope Angle</h4>
+          <p>Classified 0°–&gt;64°. Most of the district lies in the 16–48° category. Slopes above 30° generate high shear stress, making them critically susceptible — especially with weak lithology.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Aspact_Mandi.jpg" alt="Aspect" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Topographic · Weight: 0.018</div>
+          <h4>Aspect</h4>
+          <p>Full directional range (–1° to 359°). S/SW-facing slopes experience higher solar radiation (increased weathering), while N-facing slopes retain moisture. Both conditions influence landslide propensity differently.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Elevation_Mandi.jpg" alt="Elevation" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Topographic · Weight: 0.040</div>
+          <h4>Elevation</h4>
+          <p>452–3,967 m range. High-altitude zones (central-eastern) show steeper slopes, greater weathering intensity, and structural discontinuities. Western low-elevation zones are more stable on average.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="TRI_Mandi.jpg" alt="TRI" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Topographic · Weight: 0.015</div>
+          <h4>Terrain Ruggedness Index (TRI)</h4>
+          <p>Values 0–340.2. High TRI highlights highly dissected terrain where abrupt elevation changes occur. Rugged zones correlate strongly with slope instability and active erosion processes.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Drainage%20Density_Mandi.jpg" alt="Drainage Density" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Topographic · Weight: 0.082</div>
+          <h4>Drainage Density</h4>
+          <p>Values 1.09–2.26 km/km². Higher drainage density in northern-central parts reflects intense runoff, reduced infiltration, and active stream undercutting — all amplifying landslide susceptibility.</p>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="color:var(--amber);font-family:'Source Code Pro',monospace;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem;margin-top:2rem">05 — Vegetation &amp; Anthropogenic Factors</h4>
+    <div class="map-gallery">
+      <div class="map-card">
+        <img src="NDVI_Mandi.jpg" alt="NDVI" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Vegetation · Weight: 0.060</div>
+          <h4>NDVI</h4>
+          <p>Values –0.103 to 0.938. Dense vegetation (NDVI &gt;0.268) in central-northwestern areas stabilises slopes. Bare eastern slopes (NDVI &lt;0.15) are most vulnerable — less root reinforcement, higher runoff.</p>
+        </div>
+      </div>
+      <div class="map-card">
+        <img src="Distance_from_roads_Mandi.jpg" alt="Distance from Roads" onclick="openLightbox(this)">
+        <div class="map-card-info">
+          <div class="badge">Anthropogenic · Weight: 0.022</div>
+          <h4>Distance from Roads</h4>
+          <p>Proximity zones 0–6,215m. Areas within 341m of roads are most susceptible — road construction destabilises slopes through cutting, vibration, and concentrated drainage. A key anthropogenic risk factor.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+ <!-- RESULTS -->
+<div class="section" style="padding-top:0">
+  <div class="divider"></div>
+  <div class="section-title">Results &amp; <em>Discussion</em></div>
+  <div class="section-sub">
+    Landslide Susceptibility Index (LSI) — spatial distribution and model validation
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start">
+
+    <!-- LEFT SIDE -->
+    <div>
+
+      <p style="color:var(--text-mid);line-height:1.85;font-size:0.9rem;margin-bottom:1.2rem">
+        The landslide susceptibility map of Mandi District classifies the study area into five zones —
+        Very Low, Low, Moderate, High, and Very High — using the weighted overlay of all 18 conditioning factors.
+        The spatial distribution reveals distinct patterns driven by terrain complexity, geology, and hydrological conditions.
+      </p>
+
+      <p style="color:var(--text-mid);line-height:1.85;font-size:0.9rem;margin-bottom:1.2rem">
+        <strong style="color:var(--cream)">High and Very High susceptibility zones</strong>
+        are concentrated in northern and central parts of the district, along steep slopes,
+        ridge lines, and highly dissected terrain.
+      </p>
+
+      <p style="color:var(--text-mid);line-height:1.85;font-size:0.9rem;margin-bottom:1.5rem">
+        <strong style="color:var(--cream)">Low and Very Low zones</strong>
+        dominate the western regions with gentler slopes, lower elevation,
+        and more stable geological formations.
+      </p>
+
+      <!-- ADDED SUSCEPTIBILITY MAP -->
+      <div class="map-card" style="margin-bottom:1.5rem">
+        <img src="Landslide_Susceptibility_Index.jpg" alt="Landslide Susceptibility Map">
+        <div class="map-card-info">
+          <h4>Landslide Susceptibility Map</h4>
+          <p>Spatial zonation of landslide-prone areas across Mandi District.</p>
+        </div>
+      </div>
+
+      <h4 style="font-family:'Playfair Display',serif;color:var(--cream);margin-bottom:1rem">
+        Susceptibility Zone Distribution
+      </h4>
+
+      <div class="zone-bars" id="zoneBars">
+
+        <div class="zone-row">
+          <div class="zone-label">Very Low</div>
+          <div class="zone-bar-wrap">
+            <div class="zone-bar" style="width:22%;background:linear-gradient(90deg,#1a6b2a,#2e8b40)">22%</div>
+          </div>
+          <div class="zone-pct">~22%</div>
+        </div>
+
+        <div class="zone-row">
+          <div class="zone-label">Low</div>
+          <div class="zone-bar-wrap">
+            <div class="zone-bar" style="width:28%;background:linear-gradient(90deg,#4a8b1a,#6aab2a)">28%</div>
+          </div>
+          <div class="zone-pct">~28%</div>
+        </div>
+
+        <div class="zone-row">
+          <div class="zone-label">Moderate</div>
+          <div class="zone-bar-wrap">
+            <div class="zone-bar" style="width:25%;background:linear-gradient(90deg,#c8a820,#e0c030)">25%</div>
+          </div>
+          <div class="zone-pct">~25%</div>
+        </div>
+
+        <div class="zone-row">
+          <div class="zone-label">High</div>
+          <div class="zone-bar-wrap">
+            <div class="zone-bar" style="width:16%;background:linear-gradient(90deg,#d35400,#e87020)">16%</div>
+          </div>
+          <div class="zone-pct">~16%</div>
+        </div>
+
+        <div class="zone-row">
+          <div class="zone-label">Very High</div>
+          <div class="zone-bar-wrap">
+            <div class="zone-bar" style="width:9%;background:linear-gradient(90deg,#c0392b,#e04040)">9%</div>
+          </div>
+          <div class="zone-pct">~9%</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div>
+
+      <!-- ROC IMAGE ADDED -->
+      <div class="map-card" style="margin-bottom:1.5rem">
+        <img src="ROC%20Curve.jpg" alt="ROC Curve">
+        <div class="map-card-info">
+          <h4>ROC Curve</h4>
+          <p>Receiver Operating Characteristic validation of model performance.</p>
+        </div>
+      </div>
+
+      <!-- VALIDATION IMAGE ADDED -->
+      <div class="map-card" style="margin-bottom:1.5rem">
+        <img src="Validation%20of%20AHP%20%26%20Inventory.jpg" alt="Validation Map">
+        <div class="map-card-info">
+          <h4>Validation Using Inventory Data</h4>
+          <p>Comparison of susceptibility zones with landslide inventory points.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Key Findings</h3>
+
+        <p style="margin-top:0.5rem;font-size:0.88rem;color:var(--text-mid);line-height:1.7">
+          ✦ <strong style="color:var(--cream)">Rainfall</strong> and
+          <strong style="color:var(--cream)">earthquake magnitude</strong> are dominant triggering factors.<br><br>
+
+          ✦ <strong style="color:var(--cream)">Steep slopes</strong> combined with weak lithology create highest susceptibility.<br><br>
+
+          ✦ <strong style="color:var(--cream)">High drainage density</strong> zones show strong spatial correlation.<br><br>
+
+          ✦ Areas within <strong style="color:var(--cream)">300m of rivers</strong>
+          are highly represented in risk zones.<br><br>
+
+          ✦ Strong correspondence between predicted zones and inventory points confirms model validity.
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+  <!-- CONCLUSION -->
+  <div class="section" style="padding-top:0">
+    <div class="divider"></div>
+    <div class="section-title">Conclusion &amp; <em>Recommendations</em></div>
+    <div class="section-sub">Research outcomes, limitations, and pathways for improved landslide risk management</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem">
+      <div class="card">
+        <h3>Study Conclusions</h3>
+        <p style="margin-top:0.5rem;font-size:0.88rem;color:var(--text-mid);line-height:1.75">
+          This study successfully demonstrates GIS-based multi-criteria decision analysis combined with AHP for landslide susceptibility mapping in Mandi District. By integrating 18 hydrological, geological, topographical, environmental, and anthropogenic conditioning factors, a comprehensive LSI model was developed.<br><br>
+          The generated map classifies Mandi into five susceptibility zones. High/very high zones (25% of district area) are concentrated in steep, highly dissected northern and central terrain with intense hydrological activity. Validation using ROC analysis (AUC = 0.562) and 918-point inventory data confirms reasonable predictive capability.<br><br>
+          The map serves as a decision-support tool for planners, engineers, and disaster managers — contributing to hazard mitigation, infrastructure planning, and sustainable land-use in the Himalayan region.
+        </p>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:1rem">
+          <h3>Limitations</h3>
+          <p style="font-size:0.88rem;color:var(--text-mid);line-height:1.7;margin-top:0.5rem">
+            • AUC of 0.562 indicates moderate accuracy — higher-resolution input data and more inventory points would improve this<br>
+            • AHP weights involve expert subjectivity; machine learning approaches (RF, SVM) would provide data-driven alternatives<br>
+            • Temporal variability of vegetation and rainfall not captured in static layers<br>
+            • Anthropogenic factor representation could be enhanced with land-use change analysis
+          </p>
+        </div>
+        <div class="card">
+          <h3>Future Scope</h3>
+          <p style="font-size:0.88rem;color:var(--text-mid);line-height:1.7;margin-top:0.5rem">
+            • Integrate Random Forest, SVM, or deep learning for improved accuracy<br>
+            • Incorporate high-resolution DEM (ALOS PALSAR 12.5m) for better slope/drainage characterisation<br>
+            • Develop real-time susceptibility updates linked to rainfall monitoring stations<br>
+            • Expand inventory to include 2023 and 2025 landslide events for temporal validation
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ████████ PAGE 4 — CONTACT ████████ -->
+<div id="contact" class="page">
+  <div class="hero" style="min-height:45vh">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div>
+      <div class="hero-eyebrow">Research Profile</div>
+      <h1>Get In <em>Touch</em></h1>
+      <p>Geospatial researcher, GIS analyst, and remote sensing specialist focused on disaster risk assessment and spatial data science.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="contact-grid">
+      <div class="contact-card">
+        <h3>Buddhadeb Paul</h3>
+        <div class="contact-row">
+          <div class="icon">👤</div>
+          <div><div class="label">Role</div><div class="val">GIS Analyst / GIS Developer</div></div>
+        </div>
+        <div class="contact-row">
+          <div class="icon">📧</div>
+          <div><div class="label">Email</div><div class="val">buddhadebpaul688@gmail.com</div></div>
+        </div>
+        <div class="contact-row">
+          <div class="icon">💻</div>
+          <div><div class="label">GitHub</div><div class="val">github.com/GeoNeuralGIS</div></div>
+        </div>
+        <div class="contact-row">
+          <div class="icon">📍</div>
+          <div><div class="label">Location</div><div class="val">India</div></div>
+        </div>
+        <button class="btn-dl" onclick="alert('CV download link to be configured')">📄 Download CV</button>
+      </div>
+
+      <div class="contact-card">
+        <h3>Technical Expertise</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem">
+          <span class="chip">ArcGIS Pro 3.6</span>
+          <span class="chip">ArcMap 10.8</span>
+          <span class="chip">ERDAS Imagine 2023</span>
+          <span class="chip">QGIS</span>
+          <span class="chip">Python (GeoPandas)</span>
+          <span class="chip">R (Spatial)</span>
+          <span class="chip">JavaScript / Leaflet</span>
+          <span class="chip">Remote Sensing</span>
+          <span class="chip">Landsat / Cartosat DEM</span>
+          <span class="chip">AHP / Multi-criteria</span>
+          <span class="chip">ROC / AUC Analysis</span>
+          <span class="chip">Landslide Mapping</span>
+        </div>
+        <div style="margin-top:1.5rem">
+          <h3 style="margin-bottom:0.75rem">Project Summary</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+            <div style="background:rgba(212,168,83,0.08);border:1px solid var(--border);border-radius:8px;padding:0.8rem;text-align:center">
+              <div style="font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--amber)">18</div>
+              <div style="font-size:0.75rem;color:var(--text-mid)">Conditioning Factors</div>
+            </div>
+            <div style="background:rgba(212,168,83,0.08);border:1px solid var(--border);border-radius:8px;padding:0.8rem;text-align:center">
+              <div style="font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--amber)">918</div>
+              <div style="font-size:0.75rem;color:var(--text-mid)">Inventory Points</div>
+            </div>
+            <div style="background:rgba(212,168,83,0.08);border:1px solid var(--border);border-radius:8px;padding:0.8rem;text-align:center">
+              <div style="font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--amber)">0.562</div>
+              <div style="font-size:0.75rem;color:var(--text-mid)">AUC Value</div>
+            </div>
+            <div style="background:rgba(212,168,83,0.08);border:1px solid var(--border);border-radius:8px;padding:0.8rem;text-align:center">
+              <div style="font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--amber)">5</div>
+              <div style="font-size:0.75rem;color:var(--text-mid)">Susceptibility Zones</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recruiter SEO -->
+    <div class="card" style="margin-top:2rem;max-width:700px">
+      <h3>Research Keywords</h3>
+      <p style="margin-top:0.5rem;line-height:1.7;color:var(--text-mid);font-size:0.88rem">
+        GIS Analyst · Geospatial Developer · Remote Sensing Specialist · Landslide Susceptibility Mapping · AHP Multi-Criteria Analysis · Spatial Data Scientist · Web GIS Engineer · Disaster Risk Assessment · Digital Elevation Model Analysis · Himalayan Geohazards · Terrain Analysis · Weighted Overlay · ROC Validation
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  © 2026 Buddhadeb Paul · GIS-Based Landslide Susceptibility Mapping · Mandi District, Himachal Pradesh
+</footer>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+/* ─── PAGE SWITCHING ─── */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+  if (id === 'project') {
+    setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 350);
+  }
+}
+
+/* ─── LEAFLET MAP ─── */
+let mapInstance;
+
+function initMap() {
+
+  mapInstance = L.map('leaflet-map').setView([31.72, 77.05], 9);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap'
+  }).addTo(mapInstance);
+
+
+  /* -------------------------------
+     MANDI DISTRICT BOUNDARY
+     Source: Mandi.shp (LCC_WGS84) reprojected to EPSG:4326
+     Embedded inline so it works offline with no CORS/fetch issues
+  --------------------------------*/
+  const MANDI_BOUNDARY = {"type":"Feature","properties":{"name":"Mandi District","state":"Himachal Pradesh"},"geometry":{"type":"Polygon","coordinates":[[[76.80261167546915,32.070360601290695],[76.80308245227008,32.06813387260413],[76.80320384279146,32.065829892107104],[76.80215534782506,32.06339792932406],[76.8046981153872,32.062833700742026],[76.80698907663833,32.06117783029457],[76.80921350070444,32.06091966524981],[76.81166449562235,32.058610187867885],[76.81390727251431,32.05710290731611],[76.81656213985384,32.05596598575107],[76.8189861785598,32.05376450481976],[76.8215518123907,32.05214036272141],[76.82369507020664,32.049911357943806],[76.82605390867495,32.04839044584191],[76.82856536160057,32.04730720957844],[76.8308679384698,32.047535763358056],[76.833224318412,32.04728180281583],[76.83516075580815,32.044948667523386],[76.8376089379008,32.04363511360921],[76.83985932676826,32.04339897788774],[76.84145297844401,32.040213019866606],[76.84366521906391,32.04051790951766],[76.84593456703946,32.0415306902812],[76.84775192923145,32.04378290590362],[76.8501358698165,32.04602674973022],[76.85241661819707,32.046651667851606],[76.85474435051158,32.04769601966093],[76.85632919974223,32.04994331188879],[76.85878987387451,32.05071262381489],[76.86161682360154,32.05086454736335],[76.86409458126268,32.05082665512937],[76.86659998873053,32.050049195484036],[76.86888312701632,32.049109115604274],[76.871707295376,32.05129445868055],[76.87384844747986,32.05349697489795],[76.87662655540099,32.05464503738493],[76.87886482243167,32.05569333890085],[76.88181894223827,32.05589894862438],[76.88403650096186,32.056581868797366],[76.886456465296,32.05637661971783],[76.88888040182638,32.05727163378991],[76.8915960690881,32.057693245857365],[76.89412647824534,32.05809220786737],[76.89690515047256,32.05906843414987],[76.8993241330245,32.05979180020048],[76.90175522826532,32.05904075996819],[76.90418553190084,32.05911922035657],[76.90679555083074,32.05942776850731],[76.90963181082651,32.061283032555934],[76.91308485867037,32.060491811139975],[76.91575456699724,32.05936635303616],[76.91809995946603,32.059561782469665],[76.92073699405205,32.05931089970731],[76.92334206794676,32.05938012743435],[76.92568200937215,32.05980538733927],[76.9280695575593,32.06045607333995],[76.9308650726515,32.06066504898279],[76.93311499678961,32.06122085466591],[76.93551866671265,32.06212878677552],[76.93615533099165,32.05977946680948],[76.93722126764695,32.05736765247394],[76.93858882117907,32.05501458517214],[76.93901912192675,32.05275115980284],[76.93782961295611,32.05014436808175],[76.93805366612796,32.04763293440183],[76.93907180098212,32.045202934235746],[76.93846981982058,32.04288045633381],[76.94152514431606,32.04161031385241],[76.94394557012093,32.039816819999686],[76.94632371543325,32.037639899555316],[76.9485264815312,32.03643237859533],[76.94989334359785,32.034214416175516],[76.95199075823875,32.03195616176523],[76.9541302957502,32.02971594773895],[76.95668777622977,32.02785907571575],[76.95899877265694,32.02638283735018],[76.96129371807417,32.0254211214453],[76.96369691424177,32.02479948543776],[76.96617390760322,32.02502563931712],[76.9685242733722,32.024255145845615],[76.97076630754617,32.024100413762035],[76.97225639663375,32.02183910139437],[76.97296629538342,32.01953516124324],[76.97363916832224,32.01688388040347],[76.97589429557672,32.01459824142851],[76.97726551420092,32.01239349756561],[76.97832986752994,32.00976934282802],[76.9786375146241,32.00661754907614],[76.97856395097737,32.004146523144236],[76.97831056148323,32.00163485037744],[76.97594635063057,31.997305709014267],[76.97420116526999,31.993815218267933],[76.97431673603643,31.99161120959247],[76.97522376299013,31.988372911926813],[76.97506035565559,31.986073182594723],[76.9741725453343,31.98244770616252],[76.9754693234985,31.979837088094406],[76.97766595502796,31.9751118751215],[76.97990625387135,31.973290696613066],[76.98354090430259,31.972856748607104],[76.9858139485484,31.971767059370617],[76.98713908189401,31.96878929039845],[76.98799358845626,31.966259732061427],[76.98943032956653,31.96391478874806],[76.99114484757548,31.961683643348955],[76.99362172513202,31.95957510757058],[76.99591768440246,31.95811217775902],[76.99775311581728,31.95558224813069],[76.99812382657971,31.953000256369222],[77.00013774066753,31.95073270771511],[76.99941841542432,31.947792667657517],[76.99931795134927,31.945073641002693],[77.00074048072975,31.94254849057654],[77.00278694928242,31.940023338805986],[77.0041669286977,31.937159931485326],[77.00492825655218,31.93486020313478],[77.00776230100718,31.933683181735464],[77.01017875496062,31.93346200986391],[77.01267953725208,31.931825010966406],[77.01547091679387,31.929074059401028],[77.01775471890852,31.927224975049896],[77.01993761060105,31.924032117795615],[77.02160774158583,31.921655523191706],[77.0222415544202,31.91904002941931],[77.02292793725923,31.915495665380416],[77.02379942513333,31.91249685018349],[77.02448080087595,31.910255669162737],[77.02475475641825,31.90719462228701],[77.02484398039712,31.904821973048314],[77.02512873574307,31.90219304912266],[77.02626443373242,31.899757908475003],[77.02784409602118,31.897259399398838],[77.0289849252378,31.89461675857634],[77.03109802971169,31.891437268986813],[77.03333251567861,31.888392928983464],[77.03501756097066,31.886034207143656],[77.03686076027806,31.882935830525966],[77.03752564460203,31.88064493113411],[77.04024133104005,31.87907485469774],[77.04319452844598,31.87737842016933],[77.04612652025628,31.875663869841034],[77.04827562132915,31.872664424580247],[77.04915668415957,31.87008927718782],[77.05014343958757,31.86747809293713],[77.05367608794842,31.863810577034645],[77.0563321033069,31.860959580342033],[77.05891464427398,31.859344106477888],[77.05978465032526,31.85670128699396],[77.05938145858492,31.854054535222218],[77.05603505157603,31.850547905162024],[77.05488193554413,31.848032236525647],[77.05539799922914,31.84535798521747],[77.05575562299543,31.842688359972637],[77.05685805420381,31.840054503461285],[77.05775982350697,31.837754286892093],[77.06008877494656,31.836959570130002],[77.06276611145665,31.835993328089017],[77.06513212605466,31.835509648093232],[77.06802105002534,31.834998595104697],[77.07047739457708,31.835353483329627],[77.0730449788231,31.836019396121706],[77.07622016690698,31.836838176222233],[77.07856342444394,31.83442877595209],[77.07962288114288,31.83183979461989],[77.08192236725527,31.828077642648715],[77.08416259837567,31.828964415018525],[77.08553264583779,31.83121820528186],[77.08803811624153,31.83325463462784],[77.09044887190471,31.835530089511835],[77.09290531816237,31.83724689041674],[77.09553289850221,31.838119177949697],[77.09786832094696,31.838748713503744],[77.10052935529654,31.837623765433683],[77.10278879743183,31.836454086460947],[77.10501895730411,31.83740825460247],[77.10722769461921,31.838100772233336],[77.10965290283245,31.838527478592464],[77.11201873535812,31.838231967009776],[77.11437434114615,31.838179850879786],[77.11676246256326,31.838489215463962],[77.11957567794158,31.836800122775756],[77.12196386545325,31.83729829845112],[77.12447190468774,31.836587900287714],[77.12761577997405,31.83731984859111],[77.13035767640672,31.837623687814798],[77.13303085402636,31.837904960658406],[77.13814939966447,31.83803479704812],[77.14053679449178,31.83790587237011],[77.14307877096756,31.838728234703773],[77.14574184924389,31.83924822476052],[77.1488375870311,31.839483606229976],[77.15330199779761,31.83998336846621],[77.15901410323055,31.83502062534953],[77.16246306481989,31.83790221948526],[77.16530665551882,31.838917588443255],[77.1696404640998,31.840192552494567],[77.17263640117112,31.84064391203059],[77.17669474976938,31.841445430320217],[77.17950687393781,31.839732543427925],[77.18031540602,31.837179159410088],[77.17854104990991,31.834665450120102],[77.1767614292764,31.83215179423031],[77.17529295180097,31.829304001865097],[77.17366709304824,31.826965948428082],[77.17336105969463,31.82426083660267],[77.1751363816745,31.82190453713936],[77.17782511715119,31.822184818024258],[77.18066070279748,31.82194634053034],[77.1830199334322,31.821189939178982],[77.18523730200133,31.82086209669087],[77.18789520102143,31.81897777550349],[77.1875671371468,31.816065317013212],[77.18644788988526,31.81359588381006],[77.18675342950914,31.8105831931593],[77.18839815330357,31.806630640896266],[77.19014430833012,31.803205569150148],[77.19145773845496,31.800006461773677],[77.19279847175163,31.797298881953115],[77.1929088446755,31.794557032301196],[77.19270314945206,31.792090833781465],[77.19594606324456,31.790182942964975],[77.19609352043501,31.787531257933683],[77.19733464124634,31.785301761162536],[77.19657488333043,31.78302576666276],[77.19487384779585,31.779907896968794],[77.19365437860111,31.777407137102003],[77.19603710487884,31.775825201935923],[77.19857196092407,31.776344358860985],[77.19957950283629,31.773592077501192],[77.20150659722239,31.77137047343823],[77.20152729553715,31.768768634716128],[77.20183330019486,31.76627897601109],[77.2045554849536,31.763271421301813],[77.20617603112284,31.760978072037556],[77.2077699302514,31.75863520834459],[77.20614436697522,31.756256944746443],[77.20627004883872,31.75346092710268],[77.2083960450403,31.750760914968257],[77.2098674301417,31.747980703997975],[77.2094812872441,31.745239759522935],[77.20932803171779,31.742795936810072],[77.20834531847477,31.73987997565824],[77.20981510852201,31.736504587325467],[77.21161163501009,31.733006897748563],[77.2126842496678,31.729077473925063],[77.21300475335916,31.726200054629505],[77.21529277544836,31.723165913312886],[77.21894585510519,31.724160739492184],[77.22194344970168,31.72457942201183],[77.22578010952603,31.72288619070988],[77.22860532085473,31.721884525707402],[77.23099913062003,31.72137067480544],[77.23369939252942,31.72100047448114],[77.2362669721934,31.718335201389923],[77.23895411256204,31.717045107804044],[77.24122030554565,31.714154835626292],[77.24335496639516,31.711481251694643],[77.24584287206214,31.712739038498377],[77.24835982679839,31.71105672683163],[77.25131560988397,31.711722761605543],[77.2528076027323,31.7094651746265],[77.25562315697906,31.709871049453223],[77.25881911443827,31.708790222373786],[77.26065879721136,31.70646860635694],[77.26106270673627,31.703780283394657],[77.26374730731531,31.701876259253595],[77.26640128406657,31.70037821149279],[77.26958876931415,31.699149464330297],[77.27274176601122,31.69698276955701],[77.27524435414725,31.696111551742295],[77.27750687648118,31.69429390722646],[77.27904995102168,31.691805854520478],[77.28157438340374,31.689491573164513],[77.28402834270608,31.686577559485084],[77.28685824614645,31.685908344608237],[77.28676785753466,31.683063804496875],[77.28723426687345,31.680587815313462],[77.29039989040614,31.678441856692405],[77.29315786537695,31.676812194760142],[77.29396129274903,31.674091148701084],[77.29676150777061,31.674197370368113],[77.29892085606319,31.67176634669727],[77.30146878778294,31.668847295278827],[77.30268234701936,31.665877262111962],[77.30270639610758,31.663550368645964],[77.30041729441754,31.661630332175907],[77.29972920457207,31.65913822369352],[77.30041192710253,31.65667904774099],[77.29811000379584,31.655647288665854],[77.2974519423116,31.652627521162316],[77.29670062277579,31.650108596243935],[77.29824734469292,31.647471470825394],[77.30045290956824,31.644554049837716],[77.30063986891328,31.642352289542465],[77.30110119329954,31.639938608556335],[77.30154662428568,31.637529574087306],[77.2999356787099,31.63484131320308],[77.29863816994498,31.63259991731477],[77.30108525250542,31.631736156720017],[77.30091954307794,31.629409684737528],[77.30239828457853,31.627065834579625],[77.30404578625077,31.624829748365578],[77.3045855053422,31.622253587562295],[77.30451312908959,31.619466997990948],[77.30612893538158,31.617248133504877],[77.3057973923325,31.61416987400674],[77.30392365049478,31.611599540483155],[77.3037424807442,31.609367788527077],[77.30368599590754,31.606572069029912],[77.30191273468564,31.604055545062593],[77.30232614027439,31.601547388432852],[77.30165493846599,31.599289767933065],[77.29850573063254,31.596456195185844],[77.29734957619947,31.594048458747416],[77.30094611180766,31.59022296950419],[77.30325825642609,31.58841826852747],[77.30387533947467,31.585395457905168],[77.30388327204462,31.58299642460812],[77.3022595507919,31.57935668795276],[77.30312357132526,31.576134985099678],[77.30349021979416,31.573892858113084],[77.30346728634628,31.57167433574028],[77.30366942115326,31.569053820867506],[77.30332463954333,31.566673711498048],[77.30307395987164,31.564076836773594],[77.30125383396664,31.561474732646634],[77.3016401836858,31.558813312765103],[77.29977167639271,31.555836959949556],[77.29919825064619,31.552749331986046],[77.30077241454995,31.549350051744664],[77.30218614261385,31.546991077477895],[77.30398328652934,31.544518273700927],[77.30684881062074,31.542558056643966],[77.31037950225527,31.54046602247896],[77.31261637777781,31.538616168979463],[77.31493400935469,31.535755953962106],[77.31602421279385,31.532731946469465],[77.31660040326695,31.530304480797778],[77.3155064011704,31.52747977562963],[77.31467674102879,31.525001613217192],[77.31387906456516,31.522623577423666],[77.31417391371227,31.5194856998894],[77.31355675536894,31.51692625055097],[77.31445111882304,31.514242581772944],[77.31518543694291,31.511886807007333],[77.3149352138265,31.509501994199873],[77.31444271974217,31.50703651240344],[77.31668114357268,31.50439759287169],[77.31736603681846,31.502054886138204],[77.31775028249461,31.499079742828574],[77.31853790487972,31.496741516462013],[77.31750678777388,31.49393065471548],[77.31993304844202,31.492113187856805],[77.32124574397454,31.489395707840153],[77.32285164471881,31.48714847826314],[77.32324030235178,31.484575374303756],[77.3221245272359,31.481977755498583],[77.32220236239455,31.479618156307787],[77.32158516310488,31.47639467789399],[77.32373116451903,31.47393756587835],[77.32436181650213,31.470799942775585],[77.32453867964493,31.46857305241707],[77.3253534022999,31.46633466733926],[77.32677189016502,31.463319098801772],[77.32818353811442,31.46060943786471],[77.32908428504075,31.45793516827839],[77.32956889228537,31.455625758831818],[77.33176051907353,31.453387776816022],[77.33398317906047,31.451515806209464],[77.33639045256017,31.449489247554954],[77.3387586979281,31.448342078692566],[77.34102310127366,31.447564964020923],[77.34323313553847,31.446337003671083],[77.3456527776718,31.44554581071899],[77.34683390251102,31.442854018230555],[77.34792842813904,31.44061990537355],[77.35004968545162,31.438074399056685],[77.35252923998787,31.436627736668562],[77.35476628445454,31.435992282397063],[77.35681397998445,31.43366869193439],[77.35910357348611,31.431380418262282],[77.36141590743877,31.429552086479983],[77.3631322494177,31.427315013818216],[77.36587942440396,31.425430059310244],[77.36877821267608,31.423443262379273],[77.37074486248859,31.420938642335134],[77.37338606422634,31.420237542981305],[77.37617489391394,31.419471436137925],[77.37808472004278,31.41711181634933],[77.37986591606581,31.41490043410533],[77.38267673882261,31.41458346749863],[77.38494787319472,31.412832073375775],[77.38492017865286,31.410539131196085],[77.38260713647243,31.409360034730113],[77.38138769129584,31.407074653652753],[77.38021721424273,31.404767451849057],[77.38227152995564,31.401611290711504],[77.38129892653824,31.399231029067806],[77.38136845090635,31.39693997368898],[77.38154962551725,31.394455004974034],[77.38394440253794,31.392705514192663],[77.3852566912014,31.38938518882275],[77.38693645549203,31.38681291741487],[77.38745808517764,31.38454757967822],[77.38723871894423,31.382338597245656],[77.38688226989544,31.380008189160826],[77.3882689266619,31.377087699014226],[77.38877399166893,31.37478048672914],[77.38817058801233,31.372482420455125],[77.38594387928588,31.370347070544035],[77.38485199763896,31.368113624441847],[77.38481061841529,31.365701204628575],[77.38506307167786,31.36315708155115],[77.38296085723434,31.360570390312244],[77.38044053489732,31.358516985637465],[77.3775258831695,31.35771390136352],[77.37443572220977,31.35912439151646],[77.37213472824578,31.36002252217488],[77.36842223703819,31.35824480501162],[77.3645638455772,31.35682062220362],[77.36186327140504,31.355761392952623],[77.35953535144634,31.354406071585604],[77.35685687352895,31.35343042248284],[77.35468007947266,31.350293354073333],[77.3537406707017,31.347815708808806],[77.35324363598099,31.345584841467268],[77.35153271540382,31.343289678611264],[77.350609694308,31.34094269873228],[77.3483113768859,31.338915158678287],[77.34507459343334,31.337399641565025],[77.34341032615265,31.33486068011794],[77.34406865274448,31.332432817559713],[77.34500613652118,31.330171028944687],[77.34529580511744,31.327491472201714],[77.34292942067225,31.32542345264344],[77.34071505388098,31.32466271734365],[77.3395235773439,31.32204133160853],[77.33954051610048,31.319430208119616],[77.3380617331766,31.317219893287216],[77.33694427713817,31.314683944401985],[77.33717765824649,31.312351918369213],[77.33725714968917,31.309614375639384],[77.3374634023505,31.307070383815464],[77.33622516833961,31.30449864717003],[77.33573255590397,31.301852859503537],[77.33511503332163,31.29950493659561],[77.33447994137109,31.296633983614047],[77.33355283209605,31.294363571891562],[77.33092044163921,31.29248540473511],[77.32860430086458,31.292428186994243],[77.32616746250008,31.29238028168457],[77.32377320358339,31.292530671118282],[77.32103800181741,31.291220752639415],[77.3195110018688,31.288469150825875],[77.31941373021725,31.286097375599482],[77.31855009173537,31.283822193712084],[77.31611311607695,31.28208297539638],[77.31383659965381,31.28124530463625],[77.31056686309107,31.280228679651668],[77.30819462042955,31.27933968796072],[77.30602042312475,31.27696625291619],[77.30567438660698,31.273985235954633],[77.30615914202949,31.270734474148284],[77.30539143602174,31.268171541827805],[77.30307928486774,31.26715454895482],[77.30041861174087,31.26739228375048],[77.29806718390967,31.267605144277876],[77.29545764564669,31.267878225351073],[77.29260811343761,31.26796499703993],[77.29002604288137,31.268295572548666],[77.28770560740209,31.268332319412664],[77.28544175534638,31.266258443266654],[77.2829533903591,31.264563876514927],[77.28064202265733,31.26408191314351],[77.27841362393362,31.265069882530746],[77.27542225487072,31.267236423781547],[77.27443193567078,31.269727886608926],[77.27345180408066,31.272142575103995],[77.2709340931923,31.27300927497797],[77.26860175248362,31.2725993480951],[77.26626992736556,31.270507210897964],[77.2659432451489,31.268207927172647],[77.26356992461555,31.26625118355795],[77.26107464040105,31.265697072682205],[77.25829895940544,31.264367898012363],[77.25574830126973,31.262749515727972],[77.2532766774373,31.261171559412123],[77.25081427843853,31.259115459922942],[77.24903918321684,31.256832488040647],[77.24833517127132,31.25433222296829],[77.24681364471643,31.251932437876825],[77.24422811130734,31.25115972652932],[77.24192424951465,31.254346247189066],[77.23945230014768,31.256354765787005],[77.23447602410772,31.258600711422993],[77.23192275448567,31.259962749643474],[77.22512262441678,31.261426967755405],[77.22257192360975,31.261692957962605],[77.21985147185403,31.261273833154597],[77.21679820832559,31.257621679062016],[77.21369543743847,31.25282407573628],[77.21114280161306,31.249851967664398],[77.20808296563959,31.247191127470227],[77.20451120895143,31.244597463797817],[77.20130784750175,31.24270743947752],[77.19824314029013,31.242214613748157],[77.1957576525727,31.242539208743633],[77.19331869071455,31.24529401777354],[77.19271829748419,31.24832372141478],[77.1919821835599,31.250586970174833],[77.19098552271569,31.25302927637429],[77.18781710182823,31.253256977224055],[77.1855059898085,31.24986453639078],[77.18211479890527,31.244317990858885],[77.1687605041102,31.23481190316474],[77.15668995950897,31.231977058221997],[77.14805142626507,31.23198737865375],[77.14555304862134,31.231861470469465],[77.1406142212614,31.231612459908312],[77.13644083488624,31.230434611638607],[77.13271305935932,31.230316038527572],[77.1290893300089,31.231054055842847],[77.12590664110164,31.2315295438766],[77.12313615291507,31.232199181910556],[77.11977331597836,31.23536762050172],[77.10555657675377,31.240909034577218],[77.0947517806454,31.243358220983048],[77.09106291466799,31.24419420879637],[77.0848964022717,31.2451454877881],[77.08032628175565,31.247186835085937],[77.07722637342033,31.249863029246495],[77.07542849455565,31.253133543826163],[77.0740198538867,31.25741403547364],[77.07111262871891,31.258836278187353],[77.06663947846344,31.258238923820002],[77.06280753014941,31.25859714414089],[77.06006357694753,31.261110325038594],[77.05814434053735,31.264579154336566],[77.05607187803132,31.266834895463106],[77.05258629600722,31.267706737306355],[77.04834422871194,31.26770391447079],[77.04402917449016,31.268927659694064],[77.03941986319144,31.269795021377664],[77.03496812728879,31.27102290427131],[77.03270551427788,31.271911944509597],[77.02781322123168,31.275511869273334],[77.02349784588027,31.277808169459544],[77.02231711680787,31.28046002867165],[77.02092647556967,31.284126582261486],[77.01853506062345,31.286173123673645],[77.01471517788035,31.288357515270594],[77.01233651166056,31.28950774962783],[77.00977397437828,31.290752692269912],[77.00600889272397,31.293760826977365],[77.00363008082707,31.29593909920494],[77.00072065476044,31.29781518324307],[76.99717039569349,31.299916632164383],[76.98453837240976,31.30671183271498],[76.98070384958966,31.30848812557988],[76.97686394736428,31.31030491967676],[76.97307136578188,31.311440621364707],[76.970864825471,31.31269384278612],[76.9684623468517,31.315288925539193],[76.96824182194976,31.318578240378365],[76.96784173884406,31.321153195416947],[76.96488843220618,31.324070174425145],[76.96180394054892,31.325262096038525],[76.95922687420688,31.326257871460705],[76.95679177908082,31.32730110854193],[76.9539922211053,31.328420839034386],[76.95035482510787,31.331758015454227],[76.94774741357881,31.33302046143337],[76.94360251240582,31.332486588678687],[76.94115282779919,31.334848591125898],[76.94326873149937,31.337235136729685],[76.94401283211643,31.340855722222834],[76.94297560203037,31.344184311720497],[76.94125601481406,31.346533024770576],[76.93706105047536,31.349259334458708],[76.93450914666862,31.351722815164607],[76.932750472321,31.354071035536695],[76.9303298614729,31.356430641234578],[76.9280315700529,31.358851081153748],[76.92306687162925,31.363560759052543],[76.92086364755029,31.365038582487884],[76.9184772582479,31.36541585799467],[76.91530437212626,31.363821922221597],[76.91283533113571,31.362647780406167],[76.91009777973886,31.362113841645737],[76.90694516505079,31.361484728152455],[76.90470797152065,31.36155255229009],[76.9023136322496,31.36296043326754],[76.89931181215071,31.363864557127815],[76.89614931601356,31.360070673676912],[76.89379874116902,31.359278473513356],[76.89051322607256,31.36016412185213],[76.88716161549154,31.35910141032057],[76.8831081287657,31.356220668013776],[76.88141544605323,31.353356632382205],[76.87812753791776,31.351178846917858],[76.87543486576887,31.350646642473432],[76.87355509978772,31.352866439435193],[76.87224525559493,31.35573618122542],[76.87453494073299,31.35808598478026],[76.87653466196748,31.360805752904053],[76.87609470489295,31.363055553344598],[76.87470487319347,31.365925294341274],[76.87426491651269,31.368295084709107],[76.87319503945116,31.3712548199175],[76.870775345564,31.37335462354058],[76.86812568754935,31.3745145097475],[76.86510607306457,31.376334337119246],[76.8637462382315,31.37858413302167],[76.8663658858891,31.380154006173093],[76.8672957469512,31.382923767042993],[76.86971542144461,31.384123670905993],[76.87231508723248,31.38266381068899],[76.87556466831103,31.381253949834992],[76.87780437436659,31.38122396143647],[76.8802240468901,31.382863828405675],[76.88177382396242,31.385853572545653],[76.8816138331409,31.388083375331],[76.88248370118059,31.390893131665692],[76.88277364635648,31.393822874515834],[76.88255365709966,31.396672623426745],[76.88235367060666,31.399022414550902],[76.88227366741496,31.40146220019164],[76.88148375429469,31.404101963816085],[76.8794040140813,31.406471745877447],[76.87811417037167,31.408741540802264],[76.87672433739297,31.411521290454527],[76.8743046436497,31.413651092062842],[76.8714450229093,31.41301113574574],[76.86901534593098,31.412271190944704],[76.8664656871686,31.41159123986277],[76.86343608934048,31.410861290468215],[76.8610699199014,31.410669773825102],[76.85869671452697,31.41052129964328],[76.85560705811999,31.41052976702154],[76.85321743325014,31.410911241483483],[76.85084773939282,31.411811151569648],[76.84860802821376,31.412861050404562],[76.84610365496705,31.414148862114672],[76.84346260163527,31.41578491568201],[76.84119897462121,31.417820579813203],[76.8388592700014,31.419870390705462],[76.83624960487529,31.421350249136143],[76.83179166155288,31.421796206537792],[76.82943330868544,31.421762661290465],[76.82708982600656,31.420491968351616],[76.82472931236252,31.419871151174064],[76.82201357861635,31.418558003521397],[76.81967345732696,31.417472486540927],[76.81739210126099,31.418610409966874],[76.81562232188969,31.42082020724503],[76.81180281445468,31.422530040338422],[76.80933313308621,31.423259966356515],[76.80683346916777,31.422540017849965],[76.80400385099176,31.42062017643901],[76.80158416579253,31.421380098347225],[76.80115420803125,31.423669894428734],[76.80167412534911,31.426459649161792],[76.80276396782018,31.428719456119335],[76.80249398973514,31.43105925023833],[76.8010541652267,31.43338903722652],[76.8009041710118,31.43583882118131],[76.8015240756266,31.43818861748648],[76.80213397936635,31.440708397590452],[76.79981427233024,31.4430781792666],[76.79741459842181,31.44111834110392],[76.79642471362833,31.443608117388237],[76.79608474601683,31.445967909185267],[76.79467491780065,31.448317695376815],[76.79222522605886,31.45064747911953],[76.79503764613531,31.451443010182416],[76.79586008408815,31.449065144763903],[76.7984044330007,31.44713781587906],[76.79838442045171,31.449857575669263],[76.80167397598706,31.451837415722487],[76.80194392423854,31.454667167867935],[76.79970420331487,31.457266927748087],[76.79729068383246,31.458918826321216],[76.796934544612,31.461156573427292],[76.7964945856644,31.46417630439747],[76.79610462282092,31.46651609796231],[76.79536470577885,31.469085868293575],[76.79481476117321,31.471995609097483],[76.79562463777461,31.474925353554966],[76.79330353728683,31.475607601734914],[76.79213203585697,31.4780317290918],[76.78963250632022,31.47926468622146],[76.78709468054014,31.47836541788109],[76.78488603339959,31.478045033713286],[76.78248634376715,31.479024937523594],[76.78248633105137,31.48146472220543],[76.78234633135679,31.484364466724656],[76.78514596223297,31.48435447789938],[76.78504342546627,31.487120297136755],[76.78767561197044,31.487484214141105],[76.78771927619898,31.489819892640156],[76.78700567276867,31.49209380655016],[76.7868256812476,31.494673577187516],[76.78751557637239,31.497223355296416],[76.78554581961627,31.499843114468533],[76.78421598001661,31.50246287977058],[76.78239737211366,31.504771297229517],[76.78014036083894,31.505437282404515],[76.7776743379436,31.506605445765167],[76.77587683116703,31.50933459402632],[76.77487341175875,31.511566207051338],[76.77395800786654,31.513938775597797],[76.77159757223137,31.514311780918433],[76.76925787233263,31.515621654693085],[76.76635117301394,31.517800458152784],[76.76358156384188,31.51807493954504],[76.7609189633148,31.517061494355325],[76.75857482562853,31.516682510545184],[76.7559717347455,31.517280591483054],[76.75374907728457,31.517054959882636],[76.75143803706857,31.517776885553936],[76.74884055219908,31.517371413815614],[76.7464671392063,31.516599470978424],[76.743797611611,31.51490275178044],[76.74081902761414,31.51455388176712],[76.73808523448248,31.514972373428883],[76.7356196960238,31.51490935487039],[76.73328694288321,31.51594523452102],[76.73082221400881,31.516558637091816],[76.73233006483285,31.519043008999493],[76.73501081751935,31.52083303393583],[76.73733940706411,31.520297094750216],[76.7389259199714,31.523087159214157],[76.73838516209311,31.525483729386618],[76.73586555165235,31.527518050219808],[76.73544650859736,31.53045740154173],[76.73288429930399,31.53239714771394],[76.73476117710378,31.53473963112089],[76.73212807701533,31.535365858898807],[76.72965132470321,31.536976318733522],[76.72693619675913,31.538569737773347],[76.72442302621769,31.539262953761003],[76.7234942233625,31.541759542282136],[76.72579204860376,31.541083168804224],[76.72823053076948,31.54092675085046],[76.73048648796271,31.54169794275144],[76.72914283001934,31.54401752154151],[76.72847282752866,31.546279616933244],[76.72931299728972,31.548915322713007],[76.72834766453761,31.551334469768197],[76.72878923317788,31.55356257108422],[76.73048026592755,31.556976015890843],[76.73281441627142,31.55822552854041],[76.73519986220188,31.560336247660846],[76.73287617867686,31.56250035955817],[76.73046847705113,31.562982842463917],[76.72795141568061,31.562751152603596],[76.72717623429715,31.56524475971693],[76.72834746656858,31.567780383733098],[76.7296556947597,31.570461886823903],[76.73043444719744,31.572767557373094],[76.73046403997397,31.575319688560292],[76.73054098955049,31.577998572107145],[76.73082362419701,31.580371851643093],[76.72971000575885,31.58309307692729],[76.72914936170413,31.5857210475302],[76.72836837128939,31.58803657834709],[76.72769637305949,31.590569161689576],[76.72600870646835,31.593777301031402],[76.72447679263715,31.596194939111346],[76.72332710351371,31.598733188000523],[76.72215425724652,31.601330984891444],[76.72126275424023,31.603547029071997],[76.72052191397458,31.606413744091157],[76.71960617628864,31.608889515811132],[76.7181075814032,31.611905316134273],[76.71773203175384,31.614258877592714],[76.71587999064036,31.61690153913763],[76.71615655945786,31.61930115249928],[76.71522144902268,31.621982034619794],[76.71528713131774,31.624439297849577],[76.71475173645548,31.627401255377627],[76.7146516747229,31.63032311115663],[76.7162050797904,31.63288317429907],[76.71631856507818,31.635313864631826],[76.71628504418926,31.63783039824757],[76.71807411068686,31.64061190829905],[76.71852444490861,31.64333203655285],[76.72053159100469,31.645572957777226],[76.72066175353385,31.647882076477842],[76.72154066586009,31.650148082704412],[76.72268663633481,31.652806753441297],[76.72372274683265,31.655541140419412],[76.72511853103683,31.657863751202083],[76.72459502108514,31.66009317315338],[76.72458273193483,31.662478607165195],[76.72411676752692,31.66516043032679],[76.72230120667219,31.667370721051704],[76.71946348078113,31.667711524528215],[76.71673428001849,31.668788077990342],[76.71402718729344,31.669449339438806],[76.71113292980947,31.671165765781506],[76.70867928230092,31.67287419217594],[76.70625333881618,31.673598433805125],[76.70378963235662,31.67379085125069],[76.70131908428479,31.67473295925777],[76.69885773870409,31.67442891458845],[76.69616516298979,31.674977963484324],[76.69413967777918,31.677240364459735],[76.69265486389388,31.67996541779766],[76.69173311643232,31.682889298908854],[76.68944301785541,31.684917687673252],[76.687133135984,31.68620631616333],[76.68849649529118,31.688753287851107],[76.68972284609679,31.691177283390168],[76.68990563315543,31.69392442195346],[76.6904545810374,31.696311279266688],[76.68766196155606,31.698423595330354],[76.6865312058537,31.7006256316062],[76.68668761641729,31.702881141833725],[76.68723754178737,31.70508940322837],[76.6859415506603,31.707372633929822],[76.68357805946137,31.708684246546095],[76.68120373878497,31.710444634308775],[76.67880866747176,31.712303906332696],[76.67626993036338,31.712099438198628],[76.67468260714693,31.714353279857125],[76.67269944471202,31.71714345199201],[76.67096966204927,31.719523235844626],[76.67120020396526,31.722064478508237],[76.6720529228993,31.724547868381777],[76.67330067256465,31.72699944868303],[76.67407820339025,31.729367661995145],[76.67427915507825,31.7318721572945],[76.67320186453351,31.73408792852303],[76.67070406380006,31.736240994265206],[76.66826236411804,31.737667700589178],[76.6652503106056,31.738261554116942],[76.66289714522746,31.73818983427166],[76.66069418899644,31.73928569190274],[76.65847723182935,31.73962230816851],[76.65605774481422,31.74039095535653],[76.65370760776992,31.74161918370163],[76.65130213438131,31.741381220857107],[76.64876186404142,31.74181242075559],[76.64642768646753,31.743459577868638],[76.64359313675327,31.744110945706893],[76.64138363827493,31.744735432905728],[76.63902373023966,31.745820776171676],[76.63758390517889,31.748400541020626],[76.63577663822075,31.751072092367103],[76.63357440905104,31.752880129025517],[76.6342888073484,31.75593787976422],[76.63470434189263,31.758197155201334],[76.63404430601251,31.76041946344211],[76.63438244640635,31.762702160464894],[76.63407427549326,31.764919065760164],[76.63324147172378,31.767171468873318],[76.63117319516122,31.769627945482277],[76.62859501890495,31.771491422048012],[76.62722790129634,31.774039787237587],[76.62706220312046,31.777367411750568],[76.62687513775249,31.780677641956757],[76.62633717555597,31.78295168922187],[76.62386663816139,31.784261175677607],[76.62214715242993,31.786466180367878],[76.62295548980109,31.79017665468132],[76.62246587336611,31.792523321279457],[76.62216201232813,31.79486795583504],[76.62090751888893,31.79707662603409],[76.62090581890712,31.799855920083065],[76.62323424225815,31.801764465440634],[76.62280647635308,31.804476713827583],[76.62321547162428,31.807225276229264],[76.62485061492113,31.809575705702688],[76.62623504646307,31.8119148737648],[76.627710675033,31.814642235012524],[76.62838473293257,31.817214413733716],[76.63036444875995,31.820964089142837],[76.63069439267649,31.823237724280446],[76.62944799809624,31.82671258197595],[76.62827468080602,31.828913376282266],[76.62798470186853,31.831803119597257],[76.6280346783772,31.834842850843195],[76.62824463689785,31.83732263200019],[76.62775409832652,31.839812941129093],[76.62817003393612,31.842153579418515],[76.62908448050956,31.845291929066686],[76.63053484596047,31.847662088114433],[76.63237770141703,31.850675439275353],[76.632635878138,31.853571475584335],[76.6329560740574,31.856764575734854],[76.63298335541839,31.85929022418188],[76.63304321226659,31.861554646320215],[76.63389682016648,31.864126134409815],[76.63730906511043,31.870548678309778],[76.6391669352709,31.873579487061424],[76.64144167189933,31.873044796043846],[76.64493543800107,31.87281559478022],[76.64821969247514,31.872080732578343],[76.6520912396926,31.869733056192377],[76.65558377616281,31.868353677395017],[76.659512800075,31.868950417303264],[76.66273909161906,31.87101974301883],[76.66693305351973,31.87147714438518],[76.67010888656456,31.87143133697675],[76.67247220895219,31.87106311995754],[76.67608383585852,31.87032382380104],[76.67914852207707,31.87032262460677],[76.68130172187392,31.872663748038985],[76.68033232196005,31.87487082005709],[76.67667659722576,31.877630300287695],[76.67388261473278,31.880202395396164],[76.67280586301264,31.882823984001362],[76.67404788476256,31.885807803061283],[76.67630473775705,31.888794066395114],[76.67705794359166,31.891046079263038],[76.67571524743302,31.894126939592045],[76.67539445406449,31.896678376281272],[76.67781664024048,31.897802800229726],[76.67958985055729,31.895548167748615],[76.68050655337137,31.89793579411966],[76.67792971678834,31.90023803906908],[76.67583318200472,31.902721734298837],[76.67357731091442,31.90387032263522],[76.67368570156964,31.906120751716806],[76.67734548592469,31.90713112210671],[76.68041181039612,31.90855468870043],[76.68197124489424,31.911629344323043],[76.68417977194294,31.913515183034374],[76.68482799892195,31.917236833762313],[76.68493599816624,31.919672111394977],[76.68531335527499,31.922198140262285],[76.68730753315792,31.9250483025155],[76.6884935405494,31.927666575382435],[76.68930038743315,31.929868984094043],[76.69225844740217,31.93074197995019],[76.69500480786778,31.931704523239716],[76.69570882463958,31.93469121852177],[76.6947953398803,31.93749376174212],[76.69291544031464,31.939928744714965],[76.68963067209398,31.941769450911895],[76.68812625689436,31.944115038254925],[76.6894760429722,31.946868998902406],[76.68907335751561,31.949184681163413],[76.68861805640633,31.951971241954176],[76.68802744041051,31.954589605703003],[76.6858743382026,31.957853385830983],[76.68510398109909,31.960426283361077],[76.68451263083662,31.963229489750294],[76.68480653756158,31.9654576735532],[76.68736803050076,31.966582326082175],[76.68798383188593,31.969063791212854],[76.6874736257342,31.97133967545738],[76.68521769489999,31.973624722840782],[76.68550064829142,31.97598371865901],[76.68457806429124,31.978315354714898],[76.68287254630464,31.980534169122535],[76.68175769827721,31.982941031698847],[76.68062752609649,31.98544530321533],[76.67888427072914,31.987804003185822],[76.67666423766553,31.99014728343271],[76.67562422403323,31.992511917432257],[76.672830832488,31.993911599925493],[76.67082205343924,31.9963548842683],[76.67029423962211,31.998964314387667],[76.6679749862378,32.00089264099784],[76.66608966162893,32.00570345162385],[76.66515979222746,32.00820805254664],[76.66306669411682,32.01158514522538],[76.66242315303651,32.014188943737004],[76.66342451567111,32.01678882963866],[76.66236142398077,32.019473368124515],[76.66225576019117,32.0223274087562],[76.66212961867208,32.024960408402634],[76.66076970192412,32.027761392377585],[76.66228252998464,32.03092628418335],[76.66435880937466,32.03345237459858],[76.66684388915093,32.03569538794331],[76.66687049742958,32.03859486285437],[76.66963993729264,32.03982855823164],[76.67283547502973,32.03888536685458],[76.6747843340746,32.041654426826895],[76.6746554460048,32.04517122776488],[76.67519793606397,32.04745867209027],[76.67762018165175,32.04817282950488],[76.68071363797078,32.04924022485269],[76.68339440564759,32.0502524676396],[76.68587819993088,32.05157984514143],[76.68875369402501,32.05137494993732],[76.69104855097522,32.05067259959671],[76.69348956286684,32.05057933206232],[76.69614917615584,32.050026641696775],[76.69755428267943,32.04776188142377],[76.70003188003967,32.04628978420087],[76.70278008455492,32.04687895956041],[76.70507975206479,32.047022052861614],[76.70412332630903,32.04479231608197],[76.70427416082894,32.04234882838666],[76.70481084434051,32.04008195885276],[76.70561205470166,32.03783382412576],[76.70811534141959,32.03636056960836],[76.7115339166953,32.03498862693172],[76.71403695340032,32.03354687226656],[76.71782182300286,32.03177868039435],[76.72029079290111,32.0310266185122],[76.72521726643048,32.03153792065146],[76.72802710840533,32.0318144879236],[76.728304859212,32.02919526228986],[76.7310478254547,32.02698717287479],[76.73338337324124,32.028349332863215],[76.73560958960523,32.02910252474534],[76.73760384628483,32.031424320050114],[76.73940128547491,32.034074810328],[76.7416292897687,32.03615357924262],[76.74437253187102,32.037629045005865],[76.74654054379934,32.04044708285055],[76.74798995066311,32.04278564823278],[76.75039806475337,32.044941282586294],[76.75291968222109,32.04630792931299],[76.75580191978149,32.04944280120309],[76.75840221133332,32.051188297609464],[76.76061547836578,32.05313144230014],[76.76217107626336,32.05556476323734],[76.76344574589363,32.05815083743011],[76.76515520368989,32.060530276336834],[76.76782442598012,32.06240641446105],[76.77069875481344,32.06277236376103],[76.77316049748926,32.065098975689835],[76.77553798652504,32.06728109486963],[76.7778787436878,32.06500815276966],[76.78025556605546,32.065305320934556],[76.78217251144005,32.067509067983316],[76.78287671436492,32.069796389216094],[76.78559376221641,32.071857165117635],[76.78811346422943,32.07227619673431],[76.79149869327863,32.071713685497805],[76.79373926704046,32.07146032569619],[76.7959912970213,32.07080563745434],[76.79841805515036,32.0701871747416],[76.79965766861328,32.07239415109146],[76.80199783488803,32.0726052224008],[76.80261167546915,32.070360601290695]]]}};
+
+  const mandiLayer = L.geoJSON(MANDI_BOUNDARY, {
+    style: {
+      color: '#d4a853',
+      weight: 2.5,
+      fillColor: '#d4a853',
+      fillOpacity: 0.07,
+      dashArray: '6,3'
+    }
+  }).addTo(mapInstance);
+
+  mandiLayer.bindPopup(
+    '<b>Mandi District</b><br>Himachal Pradesh, India<br>' +
+    'Area: 3,867 km&sup2;<br>Elevation: 478 &ndash; 3,346 m<br>' +
+    'Lat: 31&deg;13&prime;&ndash;32&deg;04&prime;N | Lon: 76&deg;37&prime;&ndash;77&deg;23&prime;E'
+  );
+
+  mapInstance.fitBounds(mandiLayer.getBounds(), { padding: [20, 20] });
+
+
+  // (fake circle removed - real shapefile boundary drawn above)
+
+
+  // Susceptibility zones
+  L.circle([31.85, 77.0], {
+    color:'#c0392b',
+    fillColor:'rgba(192,57,43,0.35)',
+    fillOpacity:0.5,
+    radius:18000,
+    weight:2
+  }).addTo(mapInstance).bindPopup(
+    '<b>Very High Susceptibility Zone</b><br>Northern Mandi — steep slopes,<br>high seismicity, weak lithology'
+  );
+
+  L.circle([31.58, 77.15], {
+    color:'#d35400',
+    fillColor:'rgba(211,84,0,0.3)',
+    fillOpacity:0.5,
+    radius:15000,
+    weight:2
+  }).addTo(mapInstance).bindPopup(
+    '<b>High Susceptibility Zone</b><br>Central-Eastern Mandi —<br>dense drainage, high rainfall'
+  );
+
+  L.circle([31.45, 76.85], {
+    color:'#2e8b40',
+    fillColor:'rgba(46,139,64,0.2)',
+    fillOpacity:0.5,
+    radius:14000,
+    weight:2
+  }).addTo(mapInstance).bindPopup(
+    '<b>Low Susceptibility Zone</b><br>Western Mandi — gentler slopes,<br>more stable lithology'
+  );
+
+
+  // Study area marker
+  L.marker([31.72, 77.08]).addTo(mapInstance)
+    .bindPopup('<b>Mandi Town</b><br>District Headquarters<br>Elevation: ~850m');
+
+
+  // Sample landslide inventory points
+  const landslides = [
+    [31.92, 76.95,'Kotropi Landslide 2017 — 46 fatalities'],
+    [31.78, 77.12,'High-density landslide cluster'],
+    [31.65, 77.05,'Road-adjacent failure zone'],
+    [31.55, 76.92,'River undercutting site'],
+    [31.82, 77.00,'Debris flow corridor'],
+    [31.70, 77.18,'Rock slope failure'],
+    [31.48, 77.10,'Phyllite-shale susceptible zone'],
+    [31.90, 76.88,'Northern high-risk cluster'],
+    [31.60, 76.98,'Monsoon-triggered slides'],
+    [31.75, 76.80,'Beas river erosion zone']
+  ];
+
+  landslides.forEach(([lat,lng,info]) => {
+    L.circleMarker([lat,lng], {
+      radius:7,
+      color:'#c0392b',
+      fillColor:'rgba(192,57,43,0.8)',
+      fillOpacity:0.85,
+      weight:1.5
+    }).addTo(mapInstance)
+      .bindPopup('<b>Landslide Inventory Point</b><br>' + info);
+  });
+
+
+  // Legend
+  const legend = L.control({position:'bottomright'});
+
+  legend.onAdd = () => {
+    const div = L.DomUtil.create('div');
+
+    div.style.cssText =
+      'background:rgba(13,27,42,0.9);padding:10px;border-radius:8px;' +
+      'border:1px solid rgba(212,168,83,0.3);font-family:Raleway,sans-serif;' +
+      'font-size:11px;color:#e8e0d0';
+
+    div.innerHTML = `
+      <strong style="color:#d4a853">Legend</strong><br>
+      <span style="color:#c0392b">●</span> Landslide Inventory<br>
+      <span style="color:#c0392b">○</span> Very High Susceptibility<br>
+      <span style="color:#d35400">○</span> High Susceptibility<br>
+      <span style="color:#2e8b40">○</span> Low Susceptibility<br>
+      <span style="color:#d4a853">▭</span> Mandi Boundary
+    `;
+
+    return div;
+  };
+
+  legend.addTo(mapInstance);
+}
+
+initMap();
+/* ─── LIGHTBOX ─── */
+function openLightbox(img) {
+  document.getElementById('lb-img').src = img.src;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeLightbox(); });
+</script>
+</body>
+</html>
